@@ -94,9 +94,9 @@
   <footer class="shell">aimen-course-sys 2.1.0 · 隘門國小課務管理系統</footer>
   <dialog id="dialog"></dialog><div id="print"></div>
   <script type="module">
-    import {courseCall,isDemo,hasPasswordSetup,invalidPasswordCallback} from "./client.mjs";
-    import {readWorkbookRows} from './tabular.mjs';
-    import {courseForms,openFormPreview,formWorkbook,downloadBlob} from './voucher.mjs';
+    import {courseCall,isDemo,hasPasswordSetup,invalidPasswordCallback} from "./client.mjs?v=2.1.0";
+    import {readWorkbookRows} from './tabular.mjs?v=2.1.0';
+    import {courseForms,openFormPreview,formWorkbook,downloadBlob} from './voucher.mjs?v=2.1.0';
     'use strict';
     const $ = id => document.getElementById(id);
     const requestedView=new URLSearchParams(location.search).get('view');
