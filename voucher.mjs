@@ -23,7 +23,7 @@ export function courseDetailForms(result,{demo=false}={}){
   const blocks=[];
   for(const i of record.items||[]){
    const s=i.slot,original=roc(s.date)+' '+s.start+'–'+s.end+'\n'+s.className+' '+s.slot+' '+s.title;
-   const target=i.action==='move'?roc(i.targetDate)+' '+i.targetStart+'–'+i.targetEnd+'\n'+(i.targetSlot||'')+' 原授課教師':i.action==='assign'?(i.agent||'尚未指定')+(i.manualDuty&&i.externalName?'\n（手動登錄）':''):'待安排';
+   const target=i.action==='move'?roc(i.targetDate)+' '+i.targetStart+'–'+i.targetEnd+'\n'+(i.targetSlot||'')+' 原授課教師':i.action==='assign'?(i.agent||'尚未指定')+((i.manualAgent||i.manualDuty)&&i.externalName?'\n（手動登錄）':''):'待安排';
    const status=(i.action==='assign'&&!i.content?'待補課務明細；':'')+(i.checked?'教務已檢核':'待教務檢核')+((i.action==='assign'||i.swap)?(i.ack?'；已接手確認':'；待接手確認'):'');
    blocks.push(values([i.action==='move'?'調課':i.action==='assign'?(s.kind==='DUTY'?'級務代理':'代課'):'待安排',original,target,status],[2,4,3,3],21));
    if(i.swap)blocks.push(values(['對調課程',roc(i.swap.date)+' '+i.swap.start+'–'+i.swap.end+'\n'+i.swap.className+' '+i.swap.slot+' '+i.swap.title,roc(s.date)+' '+s.start+'–'+s.end+'\n'+s.slot+' '+(i.agent||''),status],[2,4,3,3],21));
@@ -73,9 +73,9 @@ export function clubForms(s,{demo=false,status='FINAL'}={}){
 export function courseForms(result,{demo=false,term=''}={}){
  const record=result.record,watermark=demo||/test$/i.test(term)?'測試資料・不得正式核銷':result.batch.action==='VOID'?'已作廢・不得核銷':result.batch.action!=='FINAL'?'暫存資料・不得核銷':'';const school=record.header?.[0]||SCHOOL,range=period(record.start,record.end),out=[];
  for(const xs of groups(record.lines.filter(x=>x.type==='hour'),x=>x.plan)){
-  const plan=xs[0].planName||'鐘點費',teachers=groups(xs,x=>x.id+'|'+x.rate).map(rs=>({name:rs[0].agent,units:sum(rs,'quantity'),rate:rs[0].rate,amount:sum(rs,'amount'),note:groups(rs,x=>x.date).map(ds=>roc(ds[0].date).split('/').slice(1).join('/')+'('+sum(ds,'quantity')+')').join('、')}));
+  const plan=xs[0].planName||'鐘點費',teachers=groups(xs,x=>x.id+'|'+x.rate).map(rs=>({name:rs[0].agent,units:sum(rs,'quantity'),rate:rs[0].rate,amount:sum(rs,'amount'),note:(rs[0].manual?'手動登錄；':'')+groups(rs,x=>x.date).map(ds=>roc(ds[0].date).split('/').slice(1).join('/')+'('+sum(ds,'quantity')+')').join('、')}));
   out.push(...rosterForms({school,amount:sum(xs,'amount'),plan,range,watermark,teachers}));
-  const details=xs.flatMap(x=>(x.detail||[]).map(d=>[roc(d.date),d.start+'–'+d.end,d.className,d.slot,d.title,d.original,d.reason,d.agent]));
+  const details=xs.flatMap(x=>(x.detail||[]).map(d=>[roc(d.date),d.start+'–'+d.end,d.className,d.slot,d.title,d.original,d.reason,d.agent+(x.manual?'（手動）':'')]));
   const spans=[1,2,1,1,2,2,1,2];for(const [i,list] of chunks(details,18).entries())out.push({title:plan+' 代課明細 '+(i+1),rows:[heading(school),heading(plan+' 代課明細 '+range),...(watermark?[row(7,cell(watermark,12,'warning'))]:[]),labels(['日期','時間','班級','節次','科目／級務','原教師','假別','代課教師'],spans),...list.map(r=>values(r,spans,11))]});
  }
  for(const xs of groups(record.lines.filter(x=>x.type==='daily'),x=>[x.id,x.month,x.rate,x.base,x.research,x.homeroom].join('|'))){const x=xs[0],total=sum(xs,'amount'),days=sum(xs,'quantity'),sp=[2,2,2,2,2,1,1],note=xs.flatMap(y=>(y.parts||[]).map(p=>roc(p.date)+' '+p.start+'–'+p.end)).join('、');out.push({title:x.agent+' 日薪代課 '+x.month,rows:[...header({school,amount:total,plan:'日薪代課',range:range+'（'+x.month+'）',purpose:'日薪代課教師薪津',watermark}),heading(school+' 日薪代課教師'),labels(['姓名','身份證字號','出生年月日','地址','金額','蓋章','備註'],sp),values([x.agent,'','','',total,'',''],sp,12),heading('薪津支出明細表'),labels(['教師姓名','薪點','月支薪俸','學術研究費','異動欄／導師費','日薪單價','天數','應領金額'],[2,1,2,2,1,1,1,2]),values([x.agent,'',x.base,x.research,x.homeroom||'',x.rate,days,total],[2,1,2,2,1,1,1,2],10),row(10,cell('代理日期與時段：'+note,12,'note')),heading('代扣項目與實領金額（由人事、出納確認）'),labels(['教師姓名','應領總額','勞退提撥自付','勞保費自付','健保費自付','異動欄','代扣合計','實領金額'],[2,2,2,1,1,1,1,2]),values([x.agent,total,'','','','','',''],[2,2,2,1,1,1,1,2],11),row(9,cell('承辦人：　　　　　人事：　　　　　主計：　　　　　校長：',12)),signOff()]});}
