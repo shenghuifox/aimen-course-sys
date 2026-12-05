@@ -100,7 +100,7 @@
   <script type="module">
     import {courseCall,isDemo,hasPasswordSetup,invalidPasswordCallback} from "./client.mjs?v=2.2.0";
     import {readWorkbookRows,schoolTimetableRows,parseTimetableRows} from './tabular.mjs?v=2.2.0';
-    import {courseForms,courseDetailForms,openFormPreview,formWorkbook,downloadBlob} from './voucher.mjs?v=2.6.1';
+    import {courseForms,courseDetailForms,openFormPreview,formWorkbook,downloadBlob} from './voucher.mjs?v=2.6.2';
     'use strict';
     const $ = id => document.getElementById(id);
     const requestedView=new URLSearchParams(location.search).get('view');
@@ -1241,7 +1241,7 @@
             ['c','是否啟用',choice([['否','否'],['是','是，切換為目前學期']]),/^(是|true|1|y)$/i.test(x.c)?'是':'否']],
           LEAVE:[['label','假別名稱',text('公假（課務排代）'),x.label],
             ['a','課務處理',choice([['PUBLIC_HOUR','課務排代'],['PRIVATE_HOUR','課務自理']]),x.a||'PUBLIC_HOUR']],
-          PLAN:[['label','經費計畫名稱',text('國民教育計畫－用人費用'),x.label]],
+          PLAN:[['label','經費計畫名稱',text('500169-數位學習'),x.label]],
           RATE:[['code','經費計畫',{...choice(planOptions),disabled:!!x.code},x.code||'DEFAULT'],['a','每節鐘點費（元）',moneyField('400'),x.a]],
           HOMEROOM:[['a','每月導師費（元）',moneyField('3000'),x.a]],
           PRINT:[['label','清冊第一行',text('澎湖縣湖西鄉隘門國民小學'),x.label],
