@@ -81,7 +81,8 @@
     @media(max-width:900px){body.signed-in.office header>.shell{padding:14px}body.signed-in.office #tabs{display:none;inset:0 auto 0 0;width:min(300px,85vw);box-shadow:0 0 0 100vmax #21344855}body.signed-in.office.nav-open #tabs{display:flex}body.signed-in.office main,body.signed-in.office footer,body.signed-in.office #status{margin-left:0}body.signed-in.office #nav-toggle{display:inline-flex;min-height:44px;align-items:center}.shell{padding:16px}.login-layout{grid-template-columns:1fr}.login-layout .entry-auth,.login-layout .entry-schedule{grid-column:auto;grid-row:auto}.login-layout .entry-auth{padding:20px}.login-layout .entry-schedule{order:2}.dashboard-counts{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{padding:12px}.metric strong{font-size:23px}.card{padding:16px}.top h1{font-size:19px}}
     @media(max-width:900px){body.signed-in:not(.office) #tabs{position:fixed;inset:auto 0 0;display:flex;justify-content:space-around;flex-wrap:nowrap;overflow-x:auto;z-index:10;background:#fff;border-top:1px solid var(--line);padding:6px 8px max(6px,env(safe-area-inset-bottom));margin:0}body.signed-in:not(.office) #tabs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-height:56px;padding:5px 2px;white-space:nowrap}body.signed-in:not(.office) #tabs .tab-glyph{margin:0}body.signed-in:not(.office) footer{padding-bottom:86px}}
     @page{size:A4 portrait;margin:10mm}
-    @media print{#print{font-family:'全字庫正楷體','TW-Kai','標楷體',serif!important}.demo-note{display:none}.desktop-calendar{display:block}.phone-calendar{display:none}.page .scroll{overflow:visible}.page table{table-layout:fixed}.page th,.page td{font-size:10pt;padding:3px;word-break:break-word}.page .printhead h2{font-size:16pt}.page .printhead p{font-size:11pt}}
+    @font-face{font-family:AimenKai;src:url('https://shenghuifox.github.io/aimen-course-sys/edukai-5.1_20251208.ttf') format('truetype');font-display:swap}
+    @media print{#print{font-family:AimenKai,'教育部標準楷書','TW-MOE-Std-Kai','標楷體',serif!important}.demo-note{display:none}.desktop-calendar{display:block}.phone-calendar{display:none}.page .scroll{overflow:visible}.page table{table-layout:fixed}.page th,.page td{font-size:10pt;padding:3px;word-break:break-word}.page .printhead h2{font-size:16pt}.page .printhead p{font-size:11pt}}
   </style>
 </head>
 <body>
@@ -91,12 +92,12 @@
   </div></header>
   <div id="status" role="status"></div>
   <main id="main" class="shell"></main>
-  <footer class="shell">aimen-course-sys 2.1.1 · 隘門國小課務管理系統</footer>
+  <footer class="shell">aimen-course-sys 2.1.2 · 隘門國小課務管理系統</footer>
   <dialog id="dialog"></dialog><div id="print"></div>
   <script type="module">
     import {courseCall,isDemo,hasPasswordSetup,invalidPasswordCallback} from "./client.mjs?v=2.1.0";
     import {readWorkbookRows} from './tabular.mjs?v=2.1.0';
-    import {courseForms,openFormPreview,formWorkbook,downloadBlob} from './voucher.mjs?v=2.1.1';
+    import {courseForms,openFormPreview,formWorkbook,downloadBlob} from './voucher.mjs?v=2.1.2';
     'use strict';
     const $ = id => document.getElementById(id);
     const requestedView=new URLSearchParams(location.search).get('view');
@@ -656,7 +657,7 @@
         section('登入與學期',['使用已由學校授權的校用 Email 與密碼登入；尚未啟用請使用首次邀請，已啟用請用忘記密碼。開啟最新郵件的連結，密碼至少 12 碼。共用電腦離開前登出。','右上角顯示目前學期。僅行政依權限切換舊學期；115test 為隔離測試學期，正式學期仍是 115-1。測試資料不會顯示於正式公開課表。','使用手機、平板看逐日課務；電腦適合匯入、檢核、核銷及清冊。']));
       if(!user)return;
       main.append(section('教師：差勤與課務交接',['在「課務與交接」選假別、差勤起訖與教師，選填差勤單號，再按「帶出課務」。','逐節安排代課或調課。級務需安排接手人員，代課需交代授課材料、進度及注意事項。空堂檢索可查看可接手教師。','未完成可暫存；完成後按「完整交接送出」。確認接手與教務檢核均完成，才顯示交接完成。','在教師週課表或首頁查看要接手的課務。接手確認不是正式請假核准。']));
-      if(user.team)main.append(section('教務、人事、出納：檢核與薪津',['查詢所選學期的課務異動及待確認事項，教務依權限檢核；人事核對假別、時數及給薪身分。','薪津核算選起訖日及需計入的日薪。鐘點費依經費計畫及生效期間；日薪依已核定本俸、學術研究費及當月實際日數，每日四捨五入。','核對明細、預覽或暫存；無缺漏後鎖定。匯出分計畫憑證、日薪清冊及本機查找明細。已鎖定更正由教務填原因解鎖，保留歷程。','機敏資料留在本機 Excel，不上傳至本系統或共用雲端。A4 直式憑證預覽提供 PDF／可修改 Excel，網站使用全字庫正楷體，另可由本機 PDF 服務嵌入字型。']));
+      if(user.team)main.append(section('教務、人事、出納：檢核與薪津',['查詢所選學期的課務異動及待確認事項，教務依權限檢核；人事核對假別、時數及給薪身分。','薪津核算選起訖日及需計入的日薪。鐘點費依經費計畫及生效期間；日薪依已核定本俸、學術研究費及當月實際日數，每日四捨五入。','核對明細、預覽或暫存；無缺漏後鎖定。匯出分計畫憑證、日薪清冊及本機查找明細。已鎖定更正由教務填原因解鎖，保留歷程。','機敏資料留在本機 Excel，不上傳至本系統或共用雲端。A4 直式憑證預覽提供 PDF／可修改 Excel，網站使用教育部標準楷書，另可由本機 PDF 服務嵌入字型。']));
       if(user.maintain||user.role==='hr')main.append(section('行政：基本設定',['建立學期與日期；「資料匯入」支援 CSV、XLSX 及貼上資料，名冊完成後由教導或校長批次綁定電子郵件，再匯入原始課表。只有目前正式學期可綁定帳號。以唯一校內識別碼區別人員，勿將身分證字號當識別碼。','設定假別排代方式、經費計畫、鐘點費與日薪進用身分，有效日期須經核定。校內教師不必設定給薪級距。','測試學期只能編修本學期課表與學期限定的設定；共用人員及正式設定不受測試操作影響。學期切換會清除未送出的表單及核算預覽。']));
       main.append(section('遇到問題',['資料未顯示時先檢查學期及權限。送出失敗請依畫面提示更正或重新整理。','登入或資料更正請聯絡教導處。']));
     }
