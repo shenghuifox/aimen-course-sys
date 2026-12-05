@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>隘門國小課務管理系統</title>
+  <rect x="1" y="1" width="62" height="62" rx="16" fill="#50677e"/>
+  <rect x="13" y="17" width="38" height="36" rx="7" fill="#fff"/>
+  <path d="M13 27h38" fill="none" stroke="#c7d6e4" stroke-width="3"/>
+  <path d="M23 13v8m18-8v8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M22 36h6m-6 8h6m9-3 4 4 8-10" fill="none" stroke="#50677e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
