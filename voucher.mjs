@@ -23,7 +23,7 @@ export function courseDetailForms(result,{demo=false}={}){
   const blocks=[];
   for(const i of record.items||[]){
    const s=i.slot,original=roc(s.date)+' '+s.start+'–'+s.end+'\n'+s.className+' '+s.slot+' '+s.title;
-   const target=i.action==='move'?roc(i.targetDate)+' '+i.targetStart+'–'+i.targetEnd+'\n'+(i.targetSlot||'')+' 原授課教師':i.action==='assign'?i.agent||'尚未指定':'待安排';
+   const target=i.action==='move'?roc(i.targetDate)+' '+i.targetStart+'–'+i.targetEnd+'\n'+(i.targetSlot||'')+' 原授課教師':i.action==='assign'?(i.agent||'尚未指定')+(i.manualDuty&&i.externalName?'\n（手動登錄）':''):'待安排';
    const status=(i.action==='assign'&&!i.content?'待補課務明細；':'')+(i.checked?'教務已檢核':'待教務檢核')+((i.action==='assign'||i.swap)?(i.ack?'；已接手確認':'；待接手確認'):'');
    blocks.push(values([i.action==='move'?'調課':i.action==='assign'?(s.kind==='DUTY'?'級務代理':'代課'):'待安排',original,target,status],[2,4,3,3],21));
    if(i.swap)blocks.push(values(['對調課程',roc(i.swap.date)+' '+i.swap.start+'–'+i.swap.end+'\n'+i.swap.className+' '+i.swap.slot+' '+i.swap.title,roc(s.date)+' '+s.start+'–'+s.end+'\n'+s.slot+' '+(i.agent||''),status],[2,4,3,3],21));
