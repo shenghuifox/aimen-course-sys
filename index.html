@@ -93,7 +93,7 @@
   </div></header>
   <div id="status" role="status"></div>
   <main id="main" class="shell"></main>
-  <footer class="shell">aimen-course-sys 2.2.0 · 隘門國小課務管理系統</footer>
+  <footer class="shell">aimen-course-sys 2.2.1 · 隘門國小課務管理系統</footer>
   <dialog id="dialog"></dialog><div id="print"></div>
   <script type="module">
     import {courseCall,isDemo,hasPasswordSetup,invalidPasswordCallback} from "./client.mjs?v=2.2.0";
@@ -733,7 +733,8 @@
     async function calendar(main,mode){
       const title=mode==='class'?'班級週課表':'教師週課表';
       const data=S.data;
-      const candidates=mode==='class'?data.classes.map(x=>[x,x]):data.teachers.map(x=>[x.id,x.name]);
+      const gradeIndex=x=>{const i='一二三四五六'.indexOf(x[0]);return /^.[年]$/.test(x.slice(0,2))&&i>=0?i:99;};
+      const candidates=mode==='class'?[...data.classes].sort((a,b)=>gradeIndex(a)-gradeIndex(b)||a.localeCompare(b,'zh-TW')).map(x=>[x,x]):data.teachers.map(x=>[x.id,x.name]);
       const select=pick(candidates,S.target[mode]||(mode==='teacher'?data.user.id:''));
       const date=input('date',S.date,{min:term().start,max:term().end,required:true});
       const panel=box(el('h2',{},title));
@@ -749,16 +750,21 @@
         if(!select.value){grid.replaceChildren(empty('本學期尚無課表資料。'));return;}
         if(!date.value||!date.checkValidity()){msg('請選擇所選學期內的日期。',true);return;}
         S.target[mode]=select.value;S.date=date.value;
-        const result=await call('week',{mode,target:select.value,date:date.value});
+        grid.replaceChildren(empty('載入課表中…'));
+        let result;
+        try{result=await call('week',{mode,target:select.value,date:date.value});}
+        catch(error){if(serial===S.query&&grid.isConnected){grid.replaceChildren(empty('課表載入失敗，請重新選擇班級或日期。'));msg(error.message,true);}return;}
         if(serial!==S.query||!grid.isConnected)return;
         grid.replaceChildren(el('div',{class:'desktop-calendar'},drawWeek(result,S.date)),el('div',{class:'phone-calendar'},agenda(result.items)));
       }
       function navigate(n){
         const next=n?dateShift(date.value||S.date,n):S.data.today;
         date.value=[term().start,next,term().end].sort()[1];
-        work(load);
+        void load();
       }
-      select.onchange=()=>work(load);date.onchange=()=>work(load);
+      // Calendar requests have their own serial guard; do not drop later selections
+      // while the global form operation lock is set by an earlier request.
+      select.onchange=()=>{void load();};date.onchange=()=>{void load();};
       await load();
     }
     function drawWeek(data,selected){
