@@ -5,17 +5,29 @@ const base=(config.url||'').replace(/\/$/,'');
 const key=config.publishableKey;
 const ready=demo||(/^https:\/\/[^/]+$/.test(base)&&typeof key==='string'&&key.startsWith('sb_publishable_'));
 // Invite tokens stay in memory. Remove the fragment from the browser URL immediately.
-const fragment=new URLSearchParams(location.hash.replace(/^#/,''));
-const setupToken=['invite','recovery'].includes(fragment.get('type'))?fragment.get('access_token'):null;
-if(fragment.has('access_token'))history.replaceState(null,'',location.pathname+location.search);
-export const hasPasswordSetup=!!setupToken&&!demo;
+const setupTypes=new Set(['invite','recovery']);
+export function readPasswordCallback(url){
+ const search=new URLSearchParams(url.search),hash=new URLSearchParams(url.hash.replace(/^#/,''));
+ if(search.has('error')||hash.has('error')||search.has('error_code')||hash.has('error_code'))return {invalid:true};
+ const type=hash.get('type'),access=hash.get('access_token');
+ if(setupTypes.has(type)&&access)return {access};
+ const proof=search.get('token_hash'),proofType=search.get('type');
+ if(setupTypes.has(proofType)&&/^[A-Za-z0-9_-]{16,256}$/.test(proof||''))return {proof,type:proofType};
+ if(search.has('code')||search.has('token_hash')||hash.has('access_token')||setupTypes.has(type))return {invalid:true};
+ return null;
+}
+const callback=readPasswordCallback(new URL(location.href));
+let setupToken=callback?.access||null, setupProof=callback?.proof?{token_hash:callback.proof,type:callback.type}:null;
+export let hasPasswordSetup=!!(setupToken||setupProof)&&!demo;
+export const invalidPasswordCallback=!!callback?.invalid&&!demo;
+if(callback){const clean=new URL(location.href);for(const k of ['code','token_hash','type','error','error_code','error_description'])clean.searchParams.delete(k);clean.hash='';history.replaceState(null,'',clean.pathname+clean.search);}
 async function json(url,method,body,access){
  const headers={'Content-Type':'application/json'};
  if(!demo)headers.apikey=key;
  if(access)headers.Authorization='Bearer '+access;
  const r=await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
  const result=await r.json().catch(()=>null);
- if(!r.ok)throw Error(result?.error||result?.msg||result?.message||'無法連線，請稍後再試。');
+ if(!r.ok){const code=result?.error_code||result?.code||'';if(['otp_expired','bad_jwt','session_not_found','refresh_token_not_found'].includes(code))throw Error('驗證連結已失效或已使用，請重新寄送忘記密碼郵件。');if(code==='invalid_credentials')throw Error('電子郵件或密碼不正確。若已啟用，請使用忘記密碼。');if(code==='over_email_send_rate_limit'||r.status===429)throw Error('寄送過於頻繁，請稍候再試。');throw Error(result?.error_description||result?.msg||result?.message||result?.error||'無法連線，請稍後再試。');}
  return result;
 }
 async function signIn(email,password){
@@ -36,11 +48,21 @@ export async function courseCall(action,payload={}){
   if(demo)throw Error('本機假資料預覽不寄送郵件。');
   return (await json(base+'/functions/v1/course-api','POST',{action:'invite',payload:{email:payload.email.trim()}})).result;
  }
+ if(action==='recover'){
+  if(demo)throw Error('本機假資料不寄送郵件。');
+  const redirect=location.origin+location.pathname;
+  await json(base+'/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),'POST',{email:payload.email.trim()});
+  return '若帳號已啟用，請查收最新的重設密碼郵件。連結只能使用一次。';
+ }
  if(action==='setupPassword'){
   if(!hasPasswordSetup||typeof payload.password!=='string'||payload.password.length<12)throw Error('請使用有效邀請連結並設定至少 12 碼密碼。');
-  await json(base+'/auth/v1/user','PUT',{password:payload.password},setupToken);
-  try{await json(base+'/auth/v1/logout?scope=local','POST',undefined,setupToken);}catch{}
-  return true;
+  if(!setupToken&&setupProof){const data=await json(base+'/auth/v1/verify','POST',setupProof);setupToken=data?.access_token||null;setupProof=null;}
+  if(!setupToken)throw Error('驗證連結無效，請重新寄送重設密碼郵件。');
+  const changed=await json(base+'/auth/v1/user','PUT',{password:payload.password},setupToken);
+  const previous=setupToken;setupToken=null;hasPasswordSetup=false;
+  try{await json(base+'/auth/v1/logout?scope=local','POST',undefined,previous);}catch{}
+  if(changed?.email){try{await signIn(changed.email,payload.password);return {signedIn:true};}catch{}}
+  return {signedIn:false};
  }
  if(action==='logout'){const previous=session;session=null;if(!demo&&previous)try{await json(base+'/auth/v1/logout?scope=local','POST',undefined,previous.access);}catch{}return true;}
  if(action==='password'){
