@@ -19,13 +19,14 @@ const chunks=(list,n)=>Array.from({length:Math.max(1,Math.ceil(list.length/n))},
 export function courseDetailForms(result,{demo=false}={}){
  const out=[];
  for(const record of result.records||[]){
-  const notice=record.notification?.by==='self'?'本人已通知代課教師':record.notification?.by==='office'?(record.notification.done?'委由教務組通知（已通知）':'委由教務組通知（待通知）'):'尚未指定／不適用';
+  const notice=record.notification?.by==='self'?'本人已通知相關教師':record.notification?.by==='office'?(record.notification.done?'委由教務組通知（已通知）':'委由教務組通知（待通知）'):'尚未指定／不適用';
   const blocks=[];
   for(const i of record.items||[]){
    const s=i.slot,original=roc(s.date)+' '+s.start+'–'+s.end+'\n'+s.className+' '+s.slot+' '+s.title;
-   const target=i.action==='move'?roc(i.targetDate)+' '+i.targetStart+'–'+i.targetEnd+'\n原授課教師':i.action==='assign'?i.agent||'尚未指定':'待安排';
-   const status=(i.action==='assign'&&!i.content?'待補課務明細；':'')+(i.checked?'教務已檢核':'待教務檢核')+(i.action==='assign'?(i.ack?'；已接手確認':'；待接手確認'):'');
+   const target=i.action==='move'?roc(i.targetDate)+' '+i.targetStart+'–'+i.targetEnd+'\n'+(i.targetSlot||'')+' 原授課教師':i.action==='assign'?i.agent||'尚未指定':'待安排';
+   const status=(i.action==='assign'&&!i.content?'待補課務明細；':'')+(i.checked?'教務已檢核':'待教務檢核')+((i.action==='assign'||i.swap)?(i.ack?'；已接手確認':'；待接手確認'):'');
    blocks.push(values([i.action==='move'?'調課':i.action==='assign'?(s.kind==='DUTY'?'級務代理':'代課'):'待安排',original,target,status],[2,4,3,3],21));
+   if(i.swap)blocks.push(values(['對調課程',roc(i.swap.date)+' '+i.swap.start+'–'+i.swap.end+'\n'+i.swap.className+' '+i.swap.slot+' '+i.swap.title,roc(s.date)+' '+s.start+'–'+s.end+'\n'+s.slot+' '+(i.agent||''),status],[2,4,3,3],21));
    if(i.action==='assign'){const text=i.content||'待補填（已送出）';const pieces=Array.from(text);for(let p=0;p<pieces.length;p+=80)blocks.push(row(15,cell(p?'課務明細（續）':'課務明細',2,'head'),cell(pieces.slice(p,p+80).join(''),10)));}
   }
   for(const i of record.dailyAgents||[])blocks.push(values(['日薪代理',roc(i.date)+' 無節次日薪代理',i.agent||'尚未指定',(i.checked?'已檢核':'待檢核')+(i.ack?'；已接手':'；待接手')],[2,4,3,3],17));
