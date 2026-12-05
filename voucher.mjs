@@ -15,6 +15,37 @@ const period=(a,b)=>`${roc(a)} 至 ${roc(b)}`;
 const sum=(a,key)=>a.reduce((n,x)=>n+Number(x[key]||0),0);
 const groups=(list,key)=>[...list.reduce((m,x)=>{let k=key(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x);return m;},new Map()).values()];
 const chunks=(list,n)=>Array.from({length:Math.max(1,Math.ceil(list.length/n))},(_,i)=>list.slice(i*n,(i+1)*n));
+// A4 portrait administrative handoff/adjustment form, separate from payroll vouchers.
+export function courseDetailForms(result,{demo=false}={}){
+ const out=[];
+ for(const record of result.records||[]){
+  const notice=record.notification?.by==='self'?'本人已通知代課教師':record.notification?.by==='office'?(record.notification.done?'委由教務組通知（已通知）':'委由教務組通知（待通知）'):'尚未指定／不適用';
+  const blocks=[];
+  for(const i of record.items||[]){
+   const s=i.slot,original=roc(s.date)+' '+s.start+'–'+s.end+'\n'+s.className+' '+s.slot+' '+s.title;
+   const target=i.action==='move'?roc(i.targetDate)+' '+i.targetStart+'–'+i.targetEnd+'\n原授課教師':i.action==='assign'?i.agent||'尚未指定':'待安排';
+   const status=(i.action==='assign'&&!i.content?'待補課務明細；':'')+(i.checked?'教務已檢核':'待教務檢核')+(i.action==='assign'?(i.ack?'；已接手確認':'；待接手確認'):'');
+   blocks.push(values([i.action==='move'?'調課':i.action==='assign'?(s.kind==='DUTY'?'級務代理':'代課'):'待安排',original,target,status],[2,4,3,3],21));
+   if(i.action==='assign'){const text=i.content||'待補填（已送出）';const pieces=Array.from(text);for(let p=0;p<pieces.length;p+=80)blocks.push(row(15,cell(p?'課務明細（續）':'課務明細',2,'head'),cell(pieces.slice(p,p+80).join(''),10)));}
+  }
+  for(const i of record.dailyAgents||[])blocks.push(values(['日薪代理',roc(i.date)+' 無節次日薪代理',i.agent||'尚未指定',(i.checked?'已檢核':'待檢核')+(i.ack?'；已接手':'；待接手')],[2,4,3,3],17));
+  if(!blocks.length)blocks.push(row(12,cell('此差勤無受影響課務或級務。',12,'note')));
+  const pages=[[]];let height=0;
+  for(const b of blocks){if(height+b.h>144&&pages.at(-1).length){pages.push([]);height=0;}pages.at(-1).push(b);height+=b.h;}
+  pages.forEach((items,index)=>out.push({title:'課務異動單 '+record.name+(index?' 續'+index:''),rows:[
+   heading(SCHOOL),heading('課務異動／調課明細單'+(index?'（續頁）':'')),
+   ...(demo||/test$/i.test(result.term)?[row(7,cell('測試資料・不得作正式文書',12,'warning'))]:[]),
+   values(['學期 '+result.term,'請假／原授課教師 '+record.name],[5,7],10),
+   values(['差勤起訖 '+record.start.replace('T',' ')+' ～ '+record.end.replace('T',' ')],[12],12),
+   values(['假別 '+(record.kind||'—'),'差勤單號 '+(record.source||'—')],[6,6],10),
+   values(['通知責任：'+notice,'表單版本 '+record.version],[8,4],12),
+   labels(['異動類型','原課務（日期、時間、班級、節次、科目）','調課後／接手教師','處理狀態'],[2,4,3,3]),...items,
+   ...(index===pages.length-1?[row(19,cell('原授課教師簽章：',4),cell('代課教師／接手確認：',4),cell('教務組／教導處核章：',4)),row(7,cell('本單為課務安排紀錄，不代替正式請假核准。',12,'note'))]:[row(7,cell('續次頁',12,'note'))])
+  ]}));
+ }
+ if(!out.length)throw Error('目前沒有符合條件的已送出課務紀錄。');
+ return out;
+}
 function header({school=SCHOOL,amount,plan,range,purpose,source='',ref='',watermark=''}){
  return [row(6,cell('日期：　　年　　月　　日',8,'small'),cell('簽證號：',4,'small')),heading(school),heading('採購(費用動支)_申請單暨黏貼憑證用紙'),labels(['憑證編號','預算科目','金額','用途說明'],[2,5,2,3]),row(17,cell(ref,2),cell('業務計畫：'+(source||plan)+'\n工作計畫：\n用途別：'+(purpose.includes('日薪')?'薪資':'鐘點費'),5),cell(amount,2,'number'),cell(range+'\n'+purpose,3)),row(7,cell('黏貼線 ───────────────────────────────────────────',12,'note')),labels(['經(承)辦單位','保管','主計單位','校長'],[3,3,3,3]),row(18,cell('經(承)辦人　　　\n驗收(證明)　　　\n單位主管　　　　\n總務主任',3),cell('物品登記\n\n財產登記',3),cell('會計審核',3),cell('',3)),...(watermark?[row(7,cell(watermark,12,'warning'))]:[])];
 }

@@ -27,14 +27,22 @@ async function json(url,method,body,access){
  if(access)headers.Authorization='Bearer '+access;
  const r=await fetch(url,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});
  const result=await r.json().catch(()=>null);
- if(!r.ok){const code=result?.error_code||result?.code||'';if(['otp_expired','bad_jwt','session_not_found','refresh_token_not_found'].includes(code))throw Error('驗證連結已失效或已使用，請重新寄送忘記密碼郵件。');if(code==='invalid_credentials')throw Error('電子郵件或密碼不正確。若已啟用，請使用忘記密碼。');if(code==='over_email_send_rate_limit'||r.status===429)throw Error('寄送過於頻繁，請稍候再試。');throw Error(result?.error_description||result?.msg||result?.message||result?.error||'無法連線，請稍後再試。');}
+ if(!r.ok){const code=result?.error_code||result?.code||'';if(['otp_expired','bad_jwt','session_not_found','refresh_token_not_found'].includes(code))throw Error('驗證連結已失效或已使用，請重新寄送忘記密碼郵件。');if(code==='invalid_credentials')throw Error('帳號或密碼不正確。校內帳號請聯絡教導處。');if(code==='over_email_send_rate_limit'||r.status===429)throw Error('寄送過於頻繁，請稍候再試。');throw Error(result?.error_description||result?.msg||result?.message||result?.error||'無法連線，請稍後再試。');}
  return result;
 }
 async function signIn(email,password){
+ email=loginAddress(email);
  const data=await json(demo?'/demo-auth':base+'/auth/v1/token?grant_type=password','POST',{email,password});
  if(!data?.access_token||!data?.refresh_token)throw Error('登入未完成。');
  session={access:data.access_token,refresh:data.refresh_token,expires:Date.now()+(data.expires_in||3600)*1000,email};
  return {token:'signed-in',initial:false};
+}
+const schoolDomain='@course.aimen.invalid';
+export function loginAddress(value){
+ const account=String(value||'').trim().toLowerCase();
+ if(account.includes('@'))return account;
+ if(!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(account))throw Error('請輸入校內帳號或行政電子郵件。');
+ return account+schoolDomain;
 }
 async function refresh(){
  if(!session||session.expires>Date.now()+60000)return;
@@ -45,10 +53,12 @@ export async function courseCall(action,payload={}){
  if(!ready)throw Error('尚未設定課務專用 Supabase。請使用本機假資料預覽或設定正式網址與公開金鑰。');
  if(action==='login')return signIn(payload.email.trim(),payload.password);
  if(action==='invite'){
+  if(!payload.email.includes('@')||payload.email.toLowerCase().endsWith(schoolDomain))throw Error('校內帳號不需 Email 啟用，請聯絡教導處。');
   if(demo)throw Error('本機假資料預覽不寄送郵件。');
   return (await json(base+'/functions/v1/course-api','POST',{action:'invite',payload:{email:payload.email.trim()}})).result;
  }
  if(action==='recover'){
+  if(!payload.email.includes('@')||payload.email.toLowerCase().endsWith(schoolDomain))throw Error('校內帳號請洽教導處重設密碼，不寄送電子郵件。');
   if(demo)throw Error('本機假資料不寄送郵件。');
   const redirect=location.origin+location.pathname;
   await json(base+'/auth/v1/recover?redirect_to='+encodeURIComponent(redirect),'POST',{email:payload.email.trim()});
@@ -68,6 +78,7 @@ export async function courseCall(action,payload={}){
  if(action==='password'){
   if(demo)throw Error('假資料模式不變更帳號密碼。');
   if(!session||payload.password.length<12)throw Error('請設定至少 12 碼的新密碼。');
+  if(session.email.endsWith(schoolDomain)){await json(base+'/functions/v1/course-api','POST',{action:'schoolPassword',payload:{old:payload.old,password:payload.password}},session.access);await courseCall('logout');return true;}
   await signIn(session.email,payload.old);await json(base+'/auth/v1/user','PUT',{password:payload.password},session.access);await courseCall('logout');return true;
  }
  await refresh();
