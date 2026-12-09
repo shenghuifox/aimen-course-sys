@@ -83,6 +83,7 @@
     @media(max-width:900px){body.signed-in.office header>.shell{padding:14px}body.signed-in.office #tabs{display:none;inset:0 auto 0 0;width:min(300px,85vw);box-shadow:0 0 0 100vmax #21344855}body.signed-in.office.nav-open #tabs{display:flex}body.signed-in.office main,body.signed-in.office footer,body.signed-in.office #status{margin-left:0}body.signed-in.office #nav-toggle{display:inline-flex;min-height:44px;align-items:center}.shell{padding:16px}.login-layout{grid-template-columns:1fr}.login-layout .entry-auth,.login-layout .entry-schedule{grid-column:auto;grid-row:auto}.login-layout .entry-auth{padding:20px}.login-layout .entry-schedule{order:2}.dashboard-counts{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{padding:12px}.metric strong{font-size:23px}.card{padding:16px}.top h1{font-size:19px}}
     @media(max-width:900px){body.signed-in:not(.office) #tabs{position:fixed;inset:auto 0 0;display:flex;justify-content:space-around;flex-wrap:nowrap;overflow-x:auto;z-index:10;background:#fff;border-top:1px solid var(--line);padding:6px 8px max(6px,env(safe-area-inset-bottom));margin:0}body.signed-in:not(.office) #tabs button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-height:56px;padding:5px 2px;white-space:nowrap}body.signed-in:not(.office) #tabs .tab-glyph{margin:0}body.signed-in:not(.office) footer{padding-bottom:86px}}
     .brand-mark{width:32px;height:32px;flex:none;border-radius:8px}.event-title,.event-meta{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.event-title{font-weight:650}.event-meta{font-size:11px;line-height:1.2}.day-adjustment{display:block;font-size:11px;line-height:1.25;color:#405a72;margin-top:3px}.datehead.offday,.track.offday{background:#f1f3f5}.track.offday{border-color:#e2e8ef}.calendar-notice{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.calendar-notice .pill{white-space:normal}.calendar .event{white-space:normal}
+    @media(max-width:900px){body.signed-in:not(.office) #tabs button{min-width:44px;min-height:64px;white-space:normal;overflow-wrap:anywhere;line-height:1.25;justify-content:flex-start;text-align:center}body.signed-in:not(.office) footer{padding-bottom:100px}}
     @page{size:A4 portrait;margin:10mm}
     @font-face{font-family:AimenKai;src:url('https://shenghuifox.github.io/aimen-course-sys/edukai-5.1_20251208.ttf') format('truetype');font-display:swap}
     @media print{#print{font-family:AimenKai,'教育部標準楷書','TW-MOE-Std-Kai','標楷體',serif!important}.demo-note{display:none}.desktop-calendar{display:block}.phone-calendar{display:none}.page .scroll{overflow:visible}.page table{table-layout:fixed}.page th,.page td{font-size:10pt;padding:3px;word-break:break-word}.page .printhead h2{font-size:16pt}.page .printhead p{font-size:11pt}}
@@ -95,13 +96,13 @@
   </div></header>
   <div id="status" role="status"></div>
   <main id="main" class="shell"></main>
-  <footer class="shell">aimen-course-sys 2.6.0 · 隘門國小課務管理系統</footer>
+  <footer class="shell">aimen-course-sys 2.7.0 · 隘門國小課務管理系統</footer>
   <dialog id="dialog"></dialog><div id="print"></div>
   <script type="module">
-    import {courseCall,isDemo,hasPasswordSetup,invalidPasswordCallback} from "./client.mjs?v=2.2.0";
+    import {courseCall,isDemo,hasPasswordSetup,invalidPasswordCallback} from "./client.mjs?v=2.7.0";
     import {readWorkbookRows,schoolTimetableRows,parseTimetableRows} from './tabular.mjs?v=2.2.0';
-    import {courseForms,courseDetailForms,openFormPreview,formWorkbook,downloadBlob} from './voucher.mjs?v=2.6.2';
-    'use strict';
+    // Receipt templates are large and are not needed for everyday teacher work.
+    const voucherModule=()=>import('./voucher.mjs?v=2.7.0');
     const $ = id => document.getElementById(id);
     const requestedView=new URLSearchParams(location.search).get('view');
     const view=['class','teacher'].includes(requestedView)?requestedView:'app';
@@ -109,8 +110,8 @@
     if(isDemo)document.body.prepend(Object.assign(document.createElement('div'),{className:'demo-note',textContent:'本機假資料預覽｜請勿輸入真實人員資料；資料重新啟動即重設。'}));
     const app = view === 'app';
     if (!app) document.body.classList.add('embedded');
-    const S = {token:'',term:'',tab:view === 'teacher'?'teacher':'class',date:'',target:{},edit:null,prepared:null,
-      pay:null,draft:'',picked:[],payStart:'',payEnd:'',payScope:'all',items:[],query:0,loading:false};
+    const S = {term:'',tab:view === 'teacher'?'teacher':'class',date:'',target:{},edit:null,prepared:null,
+      pay:null,draft:'',picked:[],payStart:'',payEnd:'',payScope:'all',query:0,loading:false,openRecords:new Set(),recordContext:''};
     const labels = {regular:'一般課程',pending:'待安排',cover:'代課／級務代理',move:'調課'};
     const weekdays=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
     const dayModeLabel=mode=>mode==='NORMAL'?'恢復正常課表':mode==='OFF'?'停課':weekdays[Number(mode)-1]?'補'+weekdays[Number(mode)-1]+'的課':'未設定';
@@ -146,7 +147,20 @@
     const area=(value='',props={})=>el('textarea',{value:display(value),...props});
     const field=(label,node)=>el('label',{},label,node);
     const check=(label,checked=false)=>{const box=input('checkbox','',{checked});return [box,el('label',{class:'inline'},box,label)];};
-    const msg=(text='',error=false)=>{$('status').className=error?'error':'';$('status').textContent=text;};
+    const msg=(text='',error=false)=>{
+      $('status').className=error?'error':'';$('status').textContent=text;
+      const dialog=$('dialog'),old=dialog.querySelector('.dialog-feedback');
+      if(old)old.remove();
+      if(dialog.open&&text)dialog.prepend(el('p',{class:'dialog-feedback handoff '+(error?'cover':'regular'),role:error?'alert':'status'},text));
+    };
+    async function courseExport(data,title){
+      // Open synchronously from the tap so Safari/Chrome do not block the popup.
+      const win=window.open('','_blank');
+      if(!win){msg('請允許開啟憑證預覽視窗。',true);return;}
+      win.opener=null;win.document.title=title;win.document.body.textContent='載入課務明細預覽中…';
+      try{const v=await voucherModule();if(!win.closed)v.openFormPreview(v.courseDetailForms(data,{demo:isDemo}),title,win);}
+      catch(error){win.close();msg(error.message||'無法開啟課務明細預覽。',true);}
+    }
     const box=(...nodes)=>el('section',{class:'card'},...nodes);
     const bar=(...nodes)=>el('div',{class:'bar'},...nodes);
     const opt=(value,label)=>el('option',{value:display(value)},display(label));
@@ -562,14 +576,37 @@
       });
     }
     function baseDirect(){const head=['星期','班級','節次','開始時間','結束時間','科目或級務','校內識別碼','類型','經費計畫'];return importInput('原始課表',head,async(values,host)=>{const [title,...rows]=values;if(title?.join('|')!==head.join('|')||!rows.length||rows.some(r=>r.length!==head.length))throw Error('請依九欄課表範本填寫。');const clock=v=>/^\d{1,2}:\d{2}$/.test(v)?v.padStart(5,'0'):/^0\.\d+$/.test(v)?(String(Math.floor(Math.round(Number(v)*1440)/60)).padStart(2,'0')+':'+String(Math.round(Number(v)*1440)%60).padStart(2,'0')):v;const courseRows=rows.map(([day,cls,period,start,end,label,id,kind,plan])=>['',S.term,String(day),cls,period,clock(start),clock(end),label,id,kind==='級務'?'DUTY':kind==='授課'||!kind?'LESSON':kind,plan]);const p=await call('previewBase',{rows:courseRows});host.replaceChildren(el('p',{},'檢核通過 '+p.count+' 筆；星期用 1–7、類型用授課／級務或 LESSON／DUTY。只新增，不覆蓋既有課表。'),el('div',{class:'import-preview'},table(head,rows)),btn('確認匯入 '+p.count+' 筆',()=>work(async()=>{const n=await call('importBase',{rows:courseRows});await init();msg('已新增 '+n+' 筆課表。');}),true));});}
-    function call(action,data={}){return courseCall(action,{term:S.term,view,...data});}
+    const payChanges=new Set(['save','review','ack','cancel','notify','setLeavePlan','saveSettings','importSettings','importSalary','setBasePlans','importBase','savePerson','importPeople']);
+    async function call(action,data={}){
+      const result=await courseCall(action,{term:S.term,view,...data});
+      if(payChanges.has(action)){S.pay=null;S.draft='';S.picked=[];}
+      return result;
+    }
+    function resetSessionUI(){
+      S.term='';S.tab=view==='teacher'?'teacher':'class';S.edit=null;S.prepared=null;S.pay=null;S.data=null;
+      S.draft='';S.picked=[];S.payStart='';S.payEnd='';S.payScope='all';S.target={};S.filter='all';S.openRecords.clear();S.recordContext='';S.query++;
+      if($('dialog').open)$('dialog').close();
+      $('account').replaceChildren();$('tabs').replaceChildren();$('main').replaceChildren();
+      document.body.classList.remove('signed-in','office','nav-open');
+    }
+    async function handleFailure(error){
+      if(error?.code==='SESSION_EXPIRED'){
+        try{await returnToEntry();}catch{}
+        msg('登入已失效，請重新登入。未確認儲存的資料請先查看紀錄。',true);
+      }else if(error?.code!=='REQUEST_SUPERSEDED')msg(String(error?.message||denied).replace(/^Exception: /,''),true);
+    }
+    function rememberOpenRecords(){
+      const context=S.term+'|'+(S.data?.user?.id||'');
+      if(S.recordContext!==context){S.openRecords.clear();S.recordContext=context;return;}
+      for(const d of $('main').querySelectorAll('details[data-record]'))if(d.open)S.openRecords.add(d.dataset.record);else S.openRecords.delete(d.dataset.record);
+    }
     async function work(fn,button){
       if(S.loading) return;
       S.loading=true;
       if(button) button.disabled=true;
       msg('處理中…');
       try {await fn();if($('status').textContent==='處理中…')msg();}
-      catch(error){msg(String(error?.message||denied).replace(/^Exception: /,''),true);}
+      catch(error){await handleFailure(error);}
       finally{S.loading=false;if(button)button.disabled=false;}
     }
     function modal(title,...nodes){
@@ -584,6 +621,13 @@
       if(!S.date||S.date<term().start||S.date>term().end)S.date=[term().start,S.data.today,term().end].sort()[1];
       await render();
     }
+    async function returnToEntry(){
+      resetSessionUI();
+      try{await init();}catch(error){entryFallback();throw error;}
+    }
+    function entryFallback(){
+      $('main').replaceChildren(box(el('h2',{},'暫時無法載入系統'),btn('重新載入系統',()=>work(init),true),view!=='class'?loginForm():null));
+    }
     function fullLink(text){return el('a',{href:appUrl,target:'_blank',rel:'noopener',class:'button'},text);}
     function loginForm(){
       const email=input('text','',{autocomplete:'username',required:true,placeholder:'校內帳號／行政 Email'});
@@ -592,17 +636,10 @@
       return el('form',{class:'stack login-fields',onsubmit:e=>{
         e.preventDefault();
         work(async()=>{
-          const result=await call('login',{email:email.value,password:password.value,view});
+          await call('login',{email:email.value,password:password.value,view});
           password.value='';
-          if(!app&&result.initial){
-            S.token=result.token;
-            await call('logout');
-            S.token='';
-            msg('首次登入請先到完整系統設定新密碼。',true);
-            return;
-          }
-          S.token=result.token;S.term='';S.date='';S.target={};S.tab=app?'home':'teacher';
-          try{await init();}catch(error){await call('logout');S.token='';S.term='';throw error;}
+          S.term='';S.date='';S.target={};S.tab=app?'home':'teacher';
+          try{await init();}catch(error){await call('logout');try{await returnToEntry();}catch{}throw error;}
         },submit);
       }},field('校內帳號／行政 Email',email),field('密碼',password),submit,
       el('p',{class:'muted'},'一般教師由學校建置帳號，不需 Email 驗證；首次登入請更改初始密碼。忘記密碼請洽教導處。'),
@@ -621,8 +658,7 @@
           work(async()=>{
             await call('password',{old:old.value,password:password.value});
             $('dialog').close();
-            S.token='';S.term='';S.tab='class';
-            await init();
+            await returnToEntry();
             msg('密碼已更新，請重新登入。');
           },submit);
         }},field('目前密碼',old),field('新密碼',password),submit));
@@ -644,17 +680,17 @@
       if(app&&!user.initial)account.append(btn('變更密碼',()=>modal('帳號設定',passwordForm(false))));
       account.append(btn('登出',()=>work(async()=>{
         try {await call('logout');}finally{
-          S.token='';S.term='';S.tab=view==='teacher'?'teacher':'class';S.edit=null;S.prepared=null;S.pay=null;
-          S.draft='';S.picked=[];S.payStart='';S.payEnd='';S.payScope='all';await init();
+          await returnToEntry();
         }
       })));
     }
     async function render(){
       const user=S.data.user, tab=$('tabs'), main=$('main');
+      rememberOpenRecords();
       document.body.classList.toggle('signed-in',!!user&&app);document.body.classList.toggle('office',!!user?.team&&app);document.body.classList.remove('nav-open');$('nav-toggle').setAttribute('aria-expanded','false');
       account();tab.replaceChildren();main.replaceChildren();
       if(/test$/i.test(S.term))main.append(box(el('strong',{class:'warning-text'},'⚠ 測試學期 '+S.term+'：所有課務異動及核算均與正式學期隔離。')));
-      if(user?.initial){main.append(passwordForm(true));return;}
+      if(user?.initial){main.append(app?passwordForm(true):box(el('p',{},'首次登入請先到完整系統設定新密碼。'),fullLink('開啟完整系統')));return;}
       if(app){
         const pages=[...(user?[['home','首頁總覽','home','blue']]:[]),['class','班級週課表','calendar','blue']];
         if(user)pages.push(['teacher','教師週課表','people','blue']);
@@ -676,12 +712,11 @@
       if(!user&&view!=='class')main.append(box(el('h2',{},'教師與行政登入'),loginForm(),el('p',{class:'sep'},fullLink('開啟完整系統'))));
       if(app&&user&&['class','teacher'].includes(S.tab)){
         const records=await call('inbox');
-        const awaiting=records.flatMap(r=>r.items).filter(i=>i.teacher===user.id&&(i.action==='assign'||i.swap)&&!i.ack).length;
-        const needsReview=user.review?records.filter(r=>r.items.some(i=>i.action!=='pending'&&!i.checked)||
-          r.dailyAgents.some(i=>i.teacher&&!i.checked)).length:0;
+        const awaiting=records.reduce((n,r)=>n+recordFlags(r,user).mineAck,0);
+        const needsReview=user.review?records.filter(r=>recordFlags(r,user).review).length:0;
         if(awaiting||needsReview)main.append(box(bar(awaiting?el('strong',{},'待確認接手 '+awaiting+' 筆'):null,
           needsReview?el('span',{},'待教務檢核 '+needsReview+' 張異動單'):null,btn('查看課務異動',()=>work(async()=>{
-            S.tab='leaves';S.filter=awaiting?'ack':'review';await render();
+            S.tab='leaves';S.filter=awaiting?'mineAck':'review';await render();
           })))));
       }
       if(S.tab==='home'&&user)await dashboard(main);
@@ -711,19 +746,30 @@
       if(user.maintain||user.role==='hr')main.append(section('行政：基本設定',['建立學期與日期；「資料匯入」支援 CSV、XLSX 及貼上資料，名冊完成後由教導或校長批次建立校內帳號，再匯入原始課表；行政另可綁定 Email。只有目前正式學期可建立帳號。以唯一校內識別碼區別人員，勿將身分證字號當識別碼。','「分計畫課務設定」可篩選教師、班級、科目或星期，批次指定授課經費。既有未鎖定代課在課務與交接紀錄單獨調整。設定鐘點費與日薪進用身分，有效日期須經核定。校內教師不必設定給薪級距。','測試學期只能編修本學期課表與學期限定的設定；共用人員及正式設定不受測試操作影響。學期切換會清除未送出的表單及核算預覽。']));
       main.append(section('遇到問題',['資料未顯示時先檢查學期及權限。送出失敗請依畫面提示更正或重新整理。','登入或資料更正請聯絡教導處。']));
     }
+    const recordOwner=(r,user)=>r.teacher===user.id||user.review||user.role==='hr';
+    function recordFlags(r,user){
+      const submitted=r.stage!=='draft',items=r.items,daily=r.dailyAgents;
+      const pending=r.readiness?.arrangement??items.filter(i=>i.action==='pending'||i.action==='assign'&&!i.teacher&&!i.externalName).length+daily.filter(i=>!i.teacher).length;
+      const missing=r.readiness?.details??items.filter(i=>i.action==='assign'&&!i.content).length;
+      const review=r.readiness?.review??items.filter(i=>i.action!=='pending'&&!i.checked).length+daily.filter(i=>i.teacher&&!i.checked).length;
+      const awaiting=[...items.filter(i=>(i.action==='assign'||i.swap)&&!i.ack),...daily.filter(i=>i.teacher&&!i.ack)];
+      const ack=r.readiness?.ack??awaiting.length;
+      return {draft:!submitted,pending,missing,review:submitted?review:0,ack:submitted?ack:0,
+        mineAck:submitted?awaiting.filter(i=>i.teacher===user.id).length:0,
+        incomplete:!submitted||pending>0||missing>0,waiting:submitted&&!pending&&!missing&&(review>0||ack>0),
+        notify:r.stage==='submitted'&&r.notification?.by==='office'&&!r.notification.done};
+    }
     async function dashboard(main){
-      const user=S.data.user,records=await call('inbox');
-      const relevant=records.filter(r=>r.teacher===user.id||user.review||user.role==='hr');
+      const user=S.data.user,[records,ownWeek]=await Promise.all([call('inbox'),call('week',{mode:'teacher',target:user.id,date:S.date})]);
+      const relevant=records.filter(r=>recordOwner(r,user));
       const upcoming=relevant.filter(r=>r.end.slice(0,10)>=S.data.today);
-      const pending=relevant.filter(r=>r.stage==='draft'||!r.readiness?.complete);
-      const pendingNotice=user.review?relevant.filter(r=>r.stage==='submitted'&&r.notification?.by==='office'&&!r.notification.done):[];
-      const incoming=records.filter(r=>r.stage!=='draft'&&[...r.items,...r.dailyAgents].some(i=>i.teacher===user.id&&!i.ack));
-      const waiting=relevant.filter(r=>r.stage!=='draft'&&r.readiness?.complete&&!r.readiness?.readyToLeave);
-      const ready=upcoming.filter(r=>r.readiness?.readyToLeave);
+      const pending=relevant.filter(r=>recordFlags(r,user).incomplete);
+      const pendingNotice=user.review?relevant.filter(r=>recordFlags(r,user).notify):[];
+      const incoming=records.filter(r=>recordFlags(r,user).mineAck);
+      const waiting=relevant.filter(r=>recordFlags(r,user).waiting);
       const goto=(id,filter)=>work(async()=>{S.tab=id;if(id==='teacher')S.target.teacher=user.id;if(filter)S.filter=filter;await render();});
-      const ownWeek=await call('week',{mode:'teacher',target:user.id,date:S.date});
       main.append(el('section',{class:'welcome'},el('small',{},S.term+' 學期｜'+user.roleName+'工作區'),el('h2',{},'課務總覽'),el('p',{},user.name+'，您好。查看課表、待辦與課務交接。')));
-      main.append(el('div',{class:'dashboard-counts'},...[[ownWeek.items.filter(i=>i.date===S.data.today).length,'今日課務','regular','teacher'],[incoming.length,'待我接手','cover','leaves','ack'],[pending.length,'待安排／補明細','pending','leaves','pending'],[waiting.length,'待檢核或接手','move','leaves','review']].map(([n,label,tone,page,filter])=>el('button',{type:'button',class:'metric '+tone,onclick:()=>goto(page,filter)},el('strong',{},n),el('span',{},label)))));
+      main.append(el('div',{class:'dashboard-counts'},...[[ownWeek.items.filter(i=>i.date===S.data.today).length,'今日課務','regular','teacher'],[incoming.length,'待我接手','cover','leaves','mineAck'],[pending.length,'待安排／補明細','pending','leaves','pending'],[waiting.length,'待檢核或接手','move','leaves','waiting']].map(([n,label,tone,page,filter])=>el('button',{type:'button',class:'metric '+tone,onclick:()=>goto(page,filter)},el('strong',{},n),el('span',{},label)))));
       const actions=[];
       if(user.update)actions.push(['新增差勤與課務調整','帶出所有受影響課務、級務，安排後送出。','newleave']);
       actions.push(['查看我的課表','確認原課務、代課、調課與級務。','teacher']);
@@ -768,7 +814,7 @@
         grid.replaceChildren(empty('載入課表中…'));
         let result;
         try{result=initial||await call('week',{mode,target:select.value,date:date.value});initial=null;}
-        catch(error){if(serial===S.query&&grid.isConnected){grid.replaceChildren(empty('課表載入失敗，請重新選擇班級或日期。'));msg(error.message,true);}return;}
+        catch(error){if(serial===S.query&&grid.isConnected){grid.replaceChildren(empty('課表載入失敗，請重新選擇班級或日期。'));await handleFailure(error);}return;}
         if(serial!==S.query||!grid.isConnected)return;
         replace(grid,result.adjustments?.length?el('div',{class:'calendar-notice'},result.adjustments.map(x=>el('span',{class:'pill'},x.date.slice(5)+' '+dayModeLabel(x.mode)+(x.label?'｜'+x.label:'')))):null,el('div',{class:'desktop-calendar'},drawWeek(result,date.value)),el('div',{class:'phone-calendar'},agenda(result.items)));
       }
@@ -842,36 +888,30 @@
         main.append(box(el('h2',{},'匯出課務明細／調課單'),el('p',{class:'muted'},'依原課務或調課後日期取得完整已送出紀錄。含原課務、調課後時段、代課教師、通知責任及處理狀態；可下載 A4 PDF 或 Excel。'),
           bar(field('起日',start),field('迄日',end),btn('查詢可匯出紀錄',()=>work(async()=>{
             const data=await call('courseDetails',{start:start.value,end:end.value});
-            replace(result,el('p',{},'符合 '+data.records.length+' 筆完整異動單。'),data.records.length?btn('預覽／下載課務明細',()=>{try{openFormPreview(courseDetailForms(data,{demo:isDemo}),'課務明細 '+start.value+'–'+end.value);}catch(e){msg(e.message,true);}},true):null);
+            replace(result,el('p',{},'符合 '+data.records.length+' 筆完整異動單。'),data.records.length?btn('預覽／下載課務明細',()=>courseExport(data,'課務明細 '+start.value+'–'+end.value),true):null);
           }),true)),result));
         start.onchange=end.onchange=()=>result.replaceChildren();
       }
       if(user.update)main.append(box(bar(el('h2',{},'差勤與課務調整'),btn('新增差勤與課務調整',()=>work(async()=>{S.edit=null;S.prepared=null;S.tab='newleave';await render();}),true))));
-      const filter=pick([['all','全部'],['draft','草稿'],['pending','待安排／待補明細'],['review','待教務檢核'],['ack','待接手確認'],...(user.review?[['notify','待教務通知']]:[])],S.filter||'all');
+      const filter=pick([['all','全部'],['draft','草稿'],['pending','草稿／待安排／待補明細'],['review','待教務檢核'],['ack','待接手確認'],['mineAck','待我接手'],['waiting','待檢核或接手'],...(user.review?[['notify','待教務通知']]:[])],S.filter||'all');
       const cards=el('div',{},'');
-      main.append(box(bar(el('h2',{},'課務與交接紀錄'),field('狀態',filter)),cards));
+      main.append(box(bar(el('h2',{},'課務與交接紀錄'),field('狀態',filter),btn('重新整理紀錄',()=>work(render))),cards));
       function list(){
         S.filter=filter.value;
-        const chosen=records.filter(r=>filter.value==='all'||(filter.value==='draft'&&r.stage==='draft')||(filter.value==='notify'&&r.stage==='submitted'&&r.notification?.by==='office'&&!r.notification.done)||r.dailyAgents.some(i=>
-          (filter.value==='pending'&&!i.teacher)||(filter.value==='review'&&i.teacher&&!i.checked))||r.items.some(i=>
-          (filter.value==='pending'&&(i.action==='pending'||i.action==='assign'&&!i.content))||
-          (filter.value==='review'&&i.action!=='pending'&&!i.checked)||
-          (filter.value==='ack'&&(i.action==='assign'||i.swap)&&!i.ack)));
+        rememberOpenRecords();
+        const chosen=records.filter(r=>filter.value==='all'||(!['pending','waiting'].includes(filter.value)||recordOwner(r,user))&&!!recordFlags(r,user)[filter.value==='pending'?'incomplete':filter.value]);
         cards.replaceChildren(...(chosen.length?chosen.map(recordCard):[empty('此狀態沒有課務異動。')]));
       }
       filter.onchange=list;list();
     }
     function recordCard(r){
       const user=S.data.user;
-      const pending=r.items.filter(x=>x.action==='pending'||x.action==='assign'&&!x.teacher&&!x.externalName).length+r.dailyAgents.filter(x=>!x.teacher).length;
-      const missing=r.items.filter(x=>x.action==='assign'&&!x.content).length;
-      const unchecked=r.items.filter(x=>x.action!=='pending'&&!x.checked).length+r.dailyAgents.filter(x=>x.teacher&&!x.checked).length;
-      const awaiting=r.items.filter(x=>(x.action==='assign'||x.swap)&&!x.ack).length;
+      const {pending,missing,review:unchecked,ack:awaiting,notify}=recordFlags(r,user);
       const checks=[];
-      const details=el('details',{class:'item','data-record':r.id},el('summary',{},
+      const details=el('details',{class:'item','data-record':r.id,open:S.openRecords.has(r.id)},el('summary',{},
         r.start.replace('T',' ')+' ～ '+r.end.replace('T',' ')+'　'+r.name+
         (r.kind?' · '+r.kind:'')+(r.daily?' · 擬採日薪':'')+'　'+
-        (r.stage==='draft'?'草稿・未送出':r.readiness?.readyToLeave?'交接完成':pending?'待安排 '+pending+' 筆':missing?'已送出・待補明細 '+missing+' 筆':unchecked?'待檢核 '+unchecked+' 筆':awaiting?'待交接 '+awaiting+' 筆':'安排已檢核')));
+        (r.stage==='draft'?'草稿・未送出':pending?'待安排 '+pending+' 筆':missing?'已送出・待補明細 '+missing+' 筆':unchecked?'待檢核 '+unchecked+' 筆':awaiting?'待交接 '+awaiting+' 筆':notify?'待教務通知':r.readiness?.readyToLeave?'交接完成':'安排已檢核')));
       if(r.readiness)details.append(el('p',{class:'handoff '+(r.readiness.readyToLeave?'regular':'cover')},r.readiness.readyToLeave?'✓ 所有課務、級務已完成安排、接手及檢核。':'尚待：安排 '+(r.readiness.arrangement??r.readiness.pending)+'、補課務明細 '+(r.readiness.details||0)+'、教務檢核 '+r.readiness.review+'、接手確認 '+r.readiness.ack+'。'));
       if(r.notification?.by)details.append(el('p',{class:'handoff '+(r.notification.done?'regular':'cover')},r.notification.by==='self'?'通知責任：請假教師已通知相關老師。':r.notification.done?'通知責任：教務組已完成通知。':'通知責任：委由教務組通知（待處理）。'));
       else if((user.review||r.teacher===user.id)&&r.items.some(i=>i.action==='assign'))details.append(el('p',{class:'muted'},'通知責任：尚未指定（舊紀錄）。'));
@@ -911,7 +951,7 @@
           el('p',{},i.agent?(i.agent+' · '+(i.checked?'已檢核':'待檢核')):'待安排'),canCheck?l:null,ackControl));
       }
       const actions=[];
-      if(r.stage==='submitted'&&(user.review||r.teacher===user.id))actions.push(btn('匯出課務明細／調課單',()=>{try{openFormPreview(courseDetailForms({records:[r],term:S.term},{demo:isDemo}),'課務異動單 '+r.name+' '+r.start.slice(0,10));}catch(e){msg(e.message,true);}}));
+      if(r.stage==='submitted'&&(user.review||r.teacher===user.id))actions.push(btn('匯出課務明細／調課單',()=>courseExport({records:[r],term:S.term},'課務異動單 '+r.name+' '+r.start.slice(0,10))));
       if(user.review&&r.stage==='submitted'&&r.notification?.by==='office'&&!r.notification.done)actions.push(btn('教務組已通知',()=>work(async()=>{await call('notify',{id:r.id,version:r.version});await render();msg('已記錄教務組完成通知。');}),true));
       if(checks.length)actions.push(btn('儲存教務檢核',()=>work(async()=>{
         await call('review',{id:r.id,version:r.version,keys:checks.filter(x=>x[0].checked).map(x=>x[1])});
@@ -973,7 +1013,7 @@
               if(sequence!==lookupVersion||date!==targetDate.value)return;
               for(const c of list){if(c.available)setChoice(c);else target.append(el('option',{value:'',disabled:true},targetLabel(c)+'（不可調課：'+c.reason+'）'));}
               note.textContent=choices.size?'找到 '+choices.size+' 個可選課程，選擇後檢視對調結果。':'該日沒有可調課課程，請改選日期。';
-            }catch(e){if(sequence===lookupVersion)note.textContent=String(e.message||e);}
+            }catch(e){if(sequence===lookupVersion){if(e.code==='SESSION_EXPIRED')await handleFailure(e);else note.textContent=String(e.message||e);}}
           };
           targetDate.onchange=()=>{lookupVersion++;target.replaceChildren(opt('','請查找課程'));choices.clear();note.textContent='日期已變更，請重新查找課程。';resetCheck();if(targetDate.value)lookup();};
           target.onchange=()=>{resetCheck();const c=choices.get(target.value);note.textContent=c?c.swap?'原課程移至 '+c.date+' '+c.start+'；'+c.title+'（'+c.teacher+'）移至 '+slot.date+' '+slot.start+'。':'原課程移至 '+c.date+' '+c.start+'，該節原無課程。':'請選擇可調課課程。';};
@@ -1086,10 +1126,14 @@
         const checks=p.options.map(o=>{
           const [c,l]=check('納入 '+o.date+' 日薪　'+o.origin+' → '+(o.agent||'待指定'),S.picked.includes(o.key));
           c.disabled=!o.ready;
-          c.onchange=()=>work(async()=>{
-            S.picked=c.checked?[...S.picked,o.key]:S.picked.filter(x=>x!==o.key);
-            await preview();
-          });
+          c.onchange=()=>{
+            if(S.loading){c.checked=S.picked.includes(o.key);return;}
+            const previous=[...S.picked],sequence=generation;
+            work(async()=>{
+              S.picked=c.checked?[...new Set([...S.picked,o.key])]:S.picked.filter(x=>x!==o.key);
+              try{await preview();}catch(error){if(generation===sequence+1){S.picked=previous;show();}throw error;}
+            });
+          };
           return el('div',{class:'item'},l,el('small',{},o.days.map(x=>x.date+' '+x.start+'–'+x.end).join(' ＋ ')));
         });
         const lines=[...p.lines];
@@ -1141,12 +1185,12 @@
       ])):empty('尚無核算批次。')));
     }
     async function showReceipt(id){
-      const result=await call('receipt',{id});
+      const [result,{courseForms,openFormPreview,formWorkbook,downloadBlob}]=await Promise.all([call('receipt',{id}),voucherModule()]);
       const forms=courseForms(result,{demo:isDemo,term:S.term}),title='課務核銷-'+result.record.start+'-'+id.slice(0,8);
       modal('核銷憑證與代課明細',el('p',{},forms.length+' 頁・A4 直式　'+forms.map(x=>x.title).join('、')),
         el('p',{class:'muted'},'依鎖定資料產生。身分證字號、出生年月日、地址與代扣項目保留空白，請由授權承辦人於本機填寫。'),
         result.record.lines.some(x=>x.manual)?el('p',{class:'warning'},'MANUAL- 開頭為手動代課參照碼，不是校內識別碼。請在本機核對當事人資料。'):null,
-        bar(btn('預覽憑證／PDF',()=>openFormPreview(forms,title),true),btn('下載可編輯憑證 Excel',()=>downloadBlob(formWorkbook(forms),title+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')),btn('下載核算明細 Excel',()=>work(async()=>{
+        bar(btn('預覽憑證／PDF',()=>{try{openFormPreview(forms,title);}catch(e){msg(e.message,true);}},true),btn('下載可編輯憑證 Excel',()=>{try{downloadBlob(formWorkbook(forms),title+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}catch(e){msg(e.message,true);}}),btn('下載核算明細 Excel',()=>work(async()=>{
           const x=await call('xlsx',{id});
           const data=Uint8Array.from(atob(x.data),v=>v.charCodeAt(0));
           const href=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
@@ -1420,12 +1464,12 @@
         const again=input('password','',{required:true,minLength:12,maxLength:128,autocomplete:'new-password'});
         const submit=el('button',{type:'submit',class:'primary'},'設定密碼');
         const feedback=el('p',{role:'alert',class:'muted'});
-        modal('設定個人密碼',el('p',{class:'muted'},'請自行設定至少 12 個字元的密碼，不要分享邀請或重設連結。'),el('form',{class:'stack',onsubmit:async e=>{e.preventDefault();if(pass.value!==again.value){feedback.textContent='兩次密碼不一致。';return;}submit.disabled=true;feedback.textContent='正在設定密碼…';try{const result=await call('setupPassword',{password:pass.value});pass.value='';again.value='';$('dialog').close();if(result.signedIn){S.token='signed-in';S.term='';S.tab='home';try{await init();msg('密碼已設定，登入成功。');}catch(error){await call('logout');S.token='';S.term='';S.tab='class';try{await init();}catch{}msg('密碼已設定，但無法載入校務權限：'+error.message,true);}}else{try{await init();}catch{}msg('密碼已設定，請使用新密碼登入。');}}catch(error){feedback.textContent=error.message;}finally{submit.disabled=false;}}},field('新密碼',pass),field('再次輸入密碼',again),feedback,submit));
+        modal('設定個人密碼',el('p',{class:'muted'},'請自行設定至少 12 個字元的密碼，不要分享邀請或重設連結。'),el('form',{class:'stack',onsubmit:async e=>{e.preventDefault();if(pass.value!==again.value){feedback.textContent='兩次密碼不一致。';return;}submit.disabled=true;feedback.textContent='正在設定密碼…';try{const result=await call('setupPassword',{password:pass.value});pass.value='';again.value='';$('dialog').close();if(result.signedIn){S.term='';S.tab='home';try{await init();msg('密碼已設定，登入成功。');}catch(error){await call('logout');try{await returnToEntry();}catch{}msg('密碼已設定，但無法載入校務權限：'+error.message,true);}}else{try{await init();}catch{}msg('密碼已設定，請使用新密碼登入。');}}catch(error){feedback.textContent=error.message;}finally{submit.disabled=false;}}},field('新密碼',pass),field('再次輸入密碼',again),feedback,submit));
       }
     }
     // The callback does not depend on a successful timetable/network load.
     if(hasPasswordSetup&&app)showPasswordSetup();
-    work(async()=>{await init();if(invalidPasswordCallback)msg('這個驗證連結已失效或使用過，請輸入電子郵件後按「忘記密碼」取得新連結。',true);});
+    work(async()=>{try{await init();}catch(error){entryFallback();throw error;}if(invalidPasswordCallback)msg('這個驗證連結已失效或使用過，請輸入電子郵件後按「忘記密碼」取得新連結。',true);});
   </script>
 </body>
 </html>

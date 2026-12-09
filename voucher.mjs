@@ -103,11 +103,11 @@ export function formWorkbook(forms){
  return zip(files);
 }
 
-export function downloadBlob(content,name,type){const href=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=href;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),30000);}
-export function openFormPreview(forms,title='核銷憑證'){
- const win=window.open('','_blank');if(!win)throw Error('請允許開啟憑證預覽視窗。');win.opener=null;win.document.write(reportDocument(forms,{toolbar:true,title}));win.document.close();const d=win.document,note=d.getElementById('print-note'),print=d.getElementById('print-pdf'),pdf=d.getElementById('local-pdf');
+export function downloadBlob(content,name,type,doc=document){const href=URL.createObjectURL(new Blob([content],{type}));const a=doc.createElement('a');a.href=href;a.download=name;doc.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),30000);}
+export function openFormPreview(forms,title='核銷憑證',win=window.open('','_blank')){
+ if(!win)throw Error('請允許開啟憑證預覽視窗。');win.opener=null;win.document.open();win.document.write(reportDocument(forms,{toolbar:true,title}));win.document.close();const d=win.document,note=d.getElementById('print-note'),print=d.getElementById('print-pdf'),pdf=d.getElementById('local-pdf');
  d.fonts.load('11pt AimenKai','隘門國小鐘點費').then(f=>{if(!f.length||!d.fonts.check('11pt AimenKai','隘門國小'))throw Error('font');note.textContent='教育部標準楷書已載入｜請確認預覽版面';print.disabled=false;}).catch(()=>{note.textContent='教育部楷書載入失敗；請重新開啟預覽，或使用本機 PDF 轉檔。';});
- print.onclick=()=>win.print();d.getElementById('excel').onclick=()=>downloadBlob(formWorkbook(forms),title+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ print.onclick=()=>win.print();d.getElementById('excel').onclick=()=>downloadBlob(formWorkbook(forms),title+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',d);
  pdf.onclick=async()=>{const code=win.prompt('請輸入校方本機 PDF 轉檔服務的配對碼。未啟用服務時可使用列印／儲存 PDF。');if(!code)return;pdf.disabled=true;note.textContent='本機轉檔中，不會傳送至外部網站…';try{const response=await fetch('http://127.0.0.1:4178/pdf',{method:'POST',headers:{'Content-Type':'application/json','X-Aimen-Print-Key':code.trim()},body:JSON.stringify({forms,title})});if(!response.ok)throw Error(await response.text());const blob=await response.blob();const url=URL.createObjectURL(blob);const link=d.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.textContent='開啟 PDF 預覽';const dl=d.createElement('a');dl.href=url;dl.download=title+'.pdf';dl.textContent='下載 PDF';note.replaceChildren(link,'　',dl);win.addEventListener('unload',()=>URL.revokeObjectURL(url),{once:true});}catch(error){note.textContent='本機轉檔未完成：'+error.message;}finally{pdf.disabled=false;}};
  return win;
 }
