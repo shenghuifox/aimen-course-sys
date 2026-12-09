@@ -17,6 +17,23 @@ const groups=(list,key)=>[...list.reduce((m,x)=>{let k=key(x);if(!m.has(k))m.set
 const chunks=(list,n)=>Array.from({length:Math.max(1,Math.ceil(list.length/n))},(_,i)=>list.slice(i*n,(i+1)*n));
 // A4 portrait administrative handoff/adjustment form, separate from payroll vouchers.
 export function courseDetailForms(result,{demo=false}={}){
+ if(result.planDetails){
+  const watermark=demo||/test$/i.test(result.term)?'測試資料・不得作正式核銷':'預覽資料・尚未鎖定';
+  const spans=[2,3,2,2,3],detail=result.planDetails.map(x=>[
+    roc(x.date)+' '+x.start+'–'+x.end,
+    x.className+' '+x.slot+' '+x.title+(x.sourceDate!==x.date||x.sourceStart!==x.start?'\n原：'+roc(x.sourceDate)+' '+x.sourceStart+'–'+x.sourceEnd:''),
+    (x.teacher||'待指定')+(x.original&&x.original!==x.teacher?'\n原：'+x.original:''),
+    x.category,
+    x.status+(x.amount===null?'':'\n'+x.amount+' 元')
+  ]);
+  const pages=chunks(detail,10).map((list,i)=>({title:result.planName+' 課務明細 '+(i+1),rows:[
+    heading(SCHOOL),heading(result.planName+' 兼課／代調課明細 '+period(result.start,result.end)),row(7,cell(watermark,12,'warning')),
+    labels(['實際日期／時間','班級、節次、科目／原時段','實際授課教師','類型','核銷狀態／金額'],spans),
+    ...list.map(r=>values(r,spans,18)),row(9,cell('已核銷或區間外節次僅供查核；未核銷試算須經教務核對實際授課後，另行正式鎖定。',12,'note'))
+  ]}));
+  if(result.payroll?.lines?.length)pages.push(...exactEngine.exactCourseForms({batch:{action:'DRAFT'},record:result.payroll},{demo,term:result.term}));
+  return pages;
+ }
  const out=[];
  for(const record of result.records||[]){
   const notice=record.notification?.by==='self'?'本人已通知相關教師':record.notification?.by==='office'?(record.notification.done?'委由教務組通知（已通知）':'委由教務組通知（待通知）'):'尚未指定／不適用';
@@ -54,8 +71,8 @@ export function clubForms(s,options={}){return exactEngine.exactClubForms(s,opti
 export function courseForms(result,options={}){
  const out=exactEngine.exactCourseForms(result,options),record=result.record,watermark=options.demo||/test$/i.test(options.term||'')?'測試資料・不得正式核銷':result.batch.action==='VOID'?'已作廢・不得核銷':result.batch.action!=='FINAL'?'暫存資料・不得核銷':'',school=record.header?.[0]||SCHOOL,range=period(record.start,record.end);
  for(const xs of groups(record.lines.filter(x=>x.type==='hour'),x=>x.plan)){
-  const plan=xs[0].planName||'鐘點費',details=xs.flatMap(x=>(x.detail||[]).map(d=>[roc(d.date),d.start+'–'+d.end,d.className,d.slot,d.title,d.original,d.reason,d.agent+(x.manual?'（手動）':'')]));
-  const spans=[1,2,1,1,2,2,1,2];for(const [i,list] of chunks(details,18).entries())out.push({title:plan+' 代課明細 '+(i+1),rows:[heading(school),heading(plan+' 代課明細 '+range),...(watermark?[row(7,cell(watermark,12,'warning'))]:[]),labels(['日期','時間','班級','節次','科目／級務','原教師','假別','代課教師'],spans),...list.map(r=>values(r,spans,11))]});
+  const plan=xs[0].planName||'鐘點費',mixed=xs.some(x=>x.service==='teaching'),title=mixed?'兼課及代課明細':'代課明細',details=xs.flatMap(x=>(x.detail||[]).map(d=>[roc(d.date),d.start+'–'+d.end,d.className,d.slot,d.title,d.original,d.reason,d.agent+(x.manual?'（手動）':'')]));
+  const spans=[1,2,1,1,2,2,1,2];for(const [i,list] of chunks(details,18).entries())out.push({title:plan+' '+title+' '+(i+1),rows:[heading(school),heading(plan+' '+title+' '+range),...(watermark?[row(7,cell(watermark,12,'warning'))]:[]),labels(['日期','時間','班級','節次','科目／級務','原教師',mixed?'類型／假別':'假別',mixed?'實際授課教師':'代課教師'],spans),...list.map(r=>values(r,spans,11))]});
  }
  for(const xs of groups(record.lines.filter(x=>x.type==='daily'),x=>[x.id,x.month,x.base,x.research,x.homeroom,x.rate].join('|'))){const x=xs[0],details=xs.flatMap(y=>(y.parts||[]).map(p=>[roc(p.date),p.start+'–'+p.end,y.reason||'',y.agent]));const spans=[3,3,3,3];for(const [i,list] of chunks(details,16).entries())out.push({title:x.agent+' 日薪代理明細 '+(i+1),rows:[heading(school),heading(x.agent+' 日薪代課明細 '+x.month),...(watermark?[row(7,cell(watermark,12,'warning'))]:[]),values(['月支薪俸 '+x.base,'學術研究費 '+x.research,'導師費 '+(x.homeroom||0)],[4,4,4]),values(['日薪 '+x.rate,'天數 '+sum(xs,'quantity'),'應支薪津 '+sum(xs,'amount')],[4,4,4]),labels(['代理日期','代理起訖','假別','代理教師'],spans),...list.map(r=>values(r,spans,11))]});}
  if(!out.length)out.push({title:'核銷預覽',rows:[heading(school),heading('無可核銷資料'),row(10,cell(watermark||'沒有代課明細',12,'warning'))]});return out;
@@ -149,11 +166,11 @@ const budgetFields=({plan,source,substitute=false})=>{
 const header=({school=SCHOOL,plan,source,ref,amount,period,purpose,substitute=false})=>{const b=budgetFields({plan,source,substitute});return {F2:school,A5:ref||'',F5:b.business,F6:b.work,F7:b.purpose,J5:amount,N5:period+'\n'+purpose};};
 const dateNotes=xs=>group(xs,x=>x.date).map(ds=>roc(ds[0].date).split('/').slice(1).join('/')+'('+sum(ds,'quantity')+')');
 function noteRows(parts){const rows=[];let line='';for(const p of parts){if(line&&(line+'、'+p).length>25){rows.push(line);line='';}line+=(line?'、':'')+p;}rows.push(line);return rows;}
-function roster({school,plan,source,ref,period,watermark,teachers,substitute=false}){
+function roster({school,plan,source,ref,period,watermark,teachers,substitute=false,purpose='授課鐘點費'}){
  const entries=teachers.flatMap(t=>noteRows(t.notes).map((note,i)=>({name:t.name,units:i?'':t.units,rate:i?'':t.rate,amount:i?'':t.amount,note,continuation:i>0,manual:t.manual})));
  const pages=chunks(entries,7);
  return pages.map((list,i)=>{
-  const amount=sum(list,'amount'),v=header({school,plan,source,ref,amount,period,purpose:plan+' 授課鐘點費',substitute});
+  const amount=sum(list,'amount'),v=header({school,plan,source,ref,amount,period,purpose:plan+' '+purpose,substitute});
   Object.assign(v,{A17:period+' '+plan+'鐘點費印領清冊'+(pages.length>1?`（${i+1}/${pages.length}）`:''),D26:sum(list,'units'),G26:amount});
   list.forEach((x,j)=>{const r=19+j;Object.assign(v,{['A'+r]:x.continuation?'續列':'教師',['B'+r]:x.name,['D'+r]:x.units,['E'+r]:x.rate,['G'+r]:x.amount,['L'+r]:(x.manual&&!x.continuation?'手動登錄；':'')+x.note});});
   return exact('roster',plan+' 印領清冊'+(i?' 續'+i:''),v,watermark);
@@ -179,7 +196,7 @@ function exactCourseForms(result,{demo=false,term=''}={}){
  const record=result.record,watermark=demo||/test$/i.test(term)?'測試資料・不得正式核銷':result.batch.action==='VOID'?'已作廢・不得核銷':result.batch.action!=='FINAL'?'暫存資料・不得核銷':'',school=record.header?.[0]||SCHOOL,periodText=range(record.start,record.end),out=[];
  for(const xs of group(record.lines.filter(x=>x.type==='hour'),x=>x.plan)){
   const plan=xs[0].planName||'鐘點費',teachers=group(xs,x=>x.id+'|'+x.rate).map(rs=>({name:rs[0].agent,units:sum(rs,'quantity'),rate:rs[0].rate,amount:sum(rs,'amount'),notes:dateNotes(rs),manual:rs[0].manual}));
-  out.push(...roster({school,plan,period:periodText,watermark,teachers,substitute:true}));
+  out.push(...roster({school,plan,period:periodText,watermark,teachers,substitute:true,purpose:xs.some(x=>x.service==='teaching')?'兼課及代課鐘點費':'授課鐘點費'}));
  }
  for(const xs of group(record.lines.filter(x=>x.type==='daily'),x=>[x.id,x.month,x.base,x.research,x.homeroom,x.rate].join('|'))){
   const x=xs[0],total=sum(xs,'amount'),days=sum(xs,'quantity'),[y,m]=String(x.month).split('-'),month=`${+y-1911}年${+m}月`,note=`日薪${money(x.rate)}×${days}日`,salaryNote='日薪\n'+x.rate+'\n×'+days+'日';
