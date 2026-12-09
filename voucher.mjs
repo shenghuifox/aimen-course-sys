@@ -20,6 +20,8 @@ export function courseDetailForms(result,{demo=false}={}){
  const out=[];
  for(const record of result.records||[]){
   const notice=record.notification?.by==='self'?'本人已通知相關教師':record.notification?.by==='office'?(record.notification.done?'委由教務組通知（已通知）':'委由教務組通知（待通知）'):'尚未指定／不適用';
+  const special=record.special||{mode:record.daily?'daily':'hour'};
+  const specialLabel=special.mode==='daily'?'日薪代課':special.mode==='plan'?'計畫支應：'+special.name+(record.items?.some(i=>i.fundingPending)?'（待教務確認經費）':''):'一般鐘點費代調課';
   const blocks=[];
   for(const i of record.items||[]){
    const s=i.slot,original=roc(s.date)+' '+s.start+'–'+s.end+'\n'+s.className+' '+s.slot+' '+s.title;
@@ -32,13 +34,14 @@ export function courseDetailForms(result,{demo=false}={}){
   for(const i of record.dailyAgents||[])blocks.push(values(['日薪代理',roc(i.date)+' 無節次日薪代理',i.agent||'尚未指定',(i.checked?'已檢核':'待檢核')+(i.ack?'；已接手':'；待接手')],[2,4,3,3],17));
   if(!blocks.length)blocks.push(row(12,cell('此差勤無受影響課務或級務。',12,'note')));
   const pages=[[]];let height=0;
-  for(const b of blocks){if(height+b.h>144&&pages.at(-1).length){pages.push([]);height=0;}pages.at(-1).push(b);height+=b.h;}
+  for(const b of blocks){if(height+b.h>126&&pages.at(-1).length){pages.push([]);height=0;}pages.at(-1).push(b);height+=b.h;}
   pages.forEach((items,index)=>out.push({title:'課務異動單 '+record.name+(index?' 續'+index:''),rows:[
    heading(SCHOOL),heading('課務異動／調課明細單'+(index?'（續頁）':'')),
    ...(demo||/test$/i.test(result.term)?[row(7,cell('測試資料・不得作正式文書',12,'warning'))]:[]),
    values(['學期 '+result.term,'請假／原授課教師 '+record.name],[5,7],10),
    values(['差勤起訖 '+record.start.replace('T',' ')+' ～ '+record.end.replace('T',' ')],[12],12),
    values(['假別 '+(record.kind||'—'),'差勤單號 '+(record.source||'—')],[6,6],10),
+   values(['特殊註記：'+specialLabel],[12],18),
    values(['通知責任：'+notice,'表單版本 '+record.version],[8,4],12),
    labels(['異動類型','原課務（日期、時間、班級、節次、科目）','調課後／接手教師','處理狀態'],[2,4,3,3]),...items,
    ...(index===pages.length-1?[row(19,cell('原授課教師簽章：',4),cell('代課教師／接手確認：',4),cell('教務組／教導處核章：',4)),row(7,cell('本單為課務安排紀錄，不代替正式請假核准。',12,'note'))]:[row(7,cell('續次頁',12,'note'))])

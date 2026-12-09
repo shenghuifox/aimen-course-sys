@@ -15,3 +15,9 @@
 - Load voucher templates on demand; keep approved layouts and payroll rules unchanged.
 - Edge course-api retries one confirmed serialization rollback for independent course changes, while rejecting stale record versions.
 - Verified with synthetic data: 46 automated tests, three browser smoke suites and embedded Kai-font A4 voucher checks. Production records and role permissions were not broadened.
+
+## 2.8.0 — 差勤特殊註記（2026-12-09）
+
+- 新增一般鐘點費代調課、計畫支應鐘點費、日薪代課三種註記。計畫支應僅適用本次代課授課節次，不修改原始課表、調課或級務。
+- 已建置計畫依有效費率核算；其他手動計畫可先登錄，待教務整單或逐節對應後才能核銷。
+- 保留已鎖定紀錄、原始課務分類、日薪排他計算及既有 16 欄資料格式；課務明細單同步顯示特殊註記。

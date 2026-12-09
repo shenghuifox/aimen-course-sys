@@ -96,13 +96,13 @@
   </div></header>
   <div id="status" role="status"></div>
   <main id="main" class="shell"></main>
-  <footer class="shell">aimen-course-sys 2.7.0 · 隘門國小課務管理系統</footer>
+  <footer class="shell">aimen-course-sys 2.8.0 · 隘門國小課務管理系統</footer>
   <dialog id="dialog"></dialog><div id="print"></div>
   <script type="module">
     import {courseCall,isDemo,hasPasswordSetup,invalidPasswordCallback} from "./client.mjs?v=2.7.0";
     import {readWorkbookRows,schoolTimetableRows,parseTimetableRows} from './tabular.mjs?v=2.2.0';
     // Receipt templates are large and are not needed for everyday teacher work.
-    const voucherModule=()=>import('./voucher.mjs?v=2.7.0');
+    const voucherModule=()=>import('./voucher.mjs?v=2.8.0');
     const $ = id => document.getElementById(id);
     const requestedView=new URLSearchParams(location.search).get('view');
     const view=['class','teacher'].includes(requestedView)?requestedView:'app';
@@ -741,8 +741,8 @@
         section('登入與學期',['教師使用教導處發行的校內帳號及初始密碼，首次登入強制更改，不需 Email；忘記密碼洽教導處。行政保留 Email 啟用與重設。共用電腦離開前登出。','右上角顯示目前學期。僅行政依權限切換舊學期；115test 為隔離測試學期，正式學期仍是 115-1。測試資料不會顯示於正式公開課表。','使用手機、平板看逐日課務；電腦適合匯入、檢核、核銷及清冊。']));
       if(!user)return;
       main.append(section('課表與行事曆',['首頁總覽固定顯示登入者的教師週課表；如需檢索其他教師或班級，使用對應模組。','「課務與交接紀錄」可查看本學期補停課日期與事由；教務／教導／校長可新增或編修行事曆調整。已存在有效課務異動的日期須先妥善處理異動與核銷，再變更課表。']));
-      main.append(section('教師：差勤與課務交接',['在「新增差勤與課務調整」選假別及差勤起訖，直接按「查找受影響課表」。逐節選擇代課或調課，無需設定通用處理方式。','代課：逐節指定教師及代課事項，可檢索空堂；調課：固定原班級，選日期後查找同班可交換課程或空白節次。雙向調課同步更新兩筆課務並檢查時段衝突。','代課、級務代理均可選「其他（手動輸入）」登錄未建帳號人員，由教務代登線下接手確認。手動代課可依經費計畫核算鐘點費；日薪須先建於名冊及設定進用身分。','依序安排級務、日薪、通知責任，勾選檢核並送出。課務明細未填可送出並保留虛線。接手確認不是正式請假核准。']));
-      if(user.team)main.append(section('教務、人事、出納：檢核與薪津',['查詢所選學期的課務異動及待確認事項，教務依權限檢核；人事核對假別、時數及給薪身分。','「分計畫核銷」選起訖日、單一經費計畫或日薪，也可選全部計畫。每個計畫可以獨立暫存及鎖定。鐘點費依經費計畫及生效期間；日薪依已核定本俸、學術研究費及當月實際日數，每日四捨五入。','核對明細、預覽或暫存；無缺漏後鎖定。匯出分計畫憑證、日薪清冊及本機查找明細。已鎖定更正由教務填原因解鎖，保留歷程。','機敏資料留在本機 Excel，不上傳至本系統或共用雲端。A4 直式憑證預覽提供 PDF／可修改 Excel，網站使用教育部標準楷書，另可由本機 PDF 服務嵌入字型。']));
+      main.append(section('教師：差勤與課務交接',['在「新增差勤與課務調整」選假別及差勤起訖，直接按「查找受影響課表」。逐節選擇代課或調課，無需設定通用處理方式。','代課：逐節指定教師及代課事項，可檢索空堂；調課：固定原班級，選日期後查找同班可交換課程或空白節次。雙向調課同步更新兩筆課務並檢查時段衝突。','代課、級務代理均可選「其他（手動輸入）」登錄未建帳號人員，由教務代登線下接手確認。手動代課可依經費計畫核算鐘點費；日薪須先建於名冊及設定進用身分。','依序安排級務、特殊註記（一般鐘點、計畫支應或日薪）、通知責任，勾選檢核並送出。選其他計畫可先填名稱，由教務確認後核銷。課務明細未填可送出並保留虛線。接手確認不是正式請假核准。']));
+      if(user.team)main.append(section('教務、人事、出納：檢核與薪津',['查詢所選學期的課務異動及待確認事項，教務依權限檢核；人事核對假別、時數及給薪身分。','「分計畫核銷」選起訖日、單一經費計畫或日薪，也可選全部計畫。每個計畫可以獨立暫存及鎖定。鐘點費依本次特殊註記指定的計畫及生效期間；未對應的其他計畫不計金額，由教務於異動單整單或逐節確認；日薪依已核定本俸、學術研究費及當月實際日數，每日四捨五入。','核對明細、預覽或暫存；無缺漏後鎖定。匯出分計畫憑證、日薪清冊及本機查找明細。已鎖定更正由教務填原因解鎖，保留歷程。','機敏資料留在本機 Excel，不上傳至本系統或共用雲端。A4 直式憑證預覽提供 PDF／可修改 Excel，網站使用教育部標準楷書，另可由本機 PDF 服務嵌入字型。']));
       if(user.maintain||user.role==='hr')main.append(section('行政：基本設定',['建立學期與日期；「資料匯入」支援 CSV、XLSX 及貼上資料，名冊完成後由教導或校長批次建立校內帳號，再匯入原始課表；行政另可綁定 Email。只有目前正式學期可建立帳號。以唯一校內識別碼區別人員，勿將身分證字號當識別碼。','「分計畫課務設定」可篩選教師、班級、科目或星期，批次指定授課經費。既有未鎖定代課在課務與交接紀錄單獨調整。設定鐘點費與日薪進用身分，有效日期須經核定。校內教師不必設定給薪級距。','測試學期只能編修本學期課表與學期限定的設定；共用人員及正式設定不受測試操作影響。學期切換會清除未送出的表單及核算預覽。']));
       main.append(section('遇到問題',['資料未顯示時先檢查學期及權限。送出失敗請依畫面提示更正或重新整理。','登入或資料更正請聯絡教導處。']));
     }
@@ -906,26 +906,40 @@
     }
     function recordCard(r){
       const user=S.data.user;
+      const special=r.special||{mode:r.daily?'daily':'hour'};
+      const owner=user.review||r.teacher===user.id;
       const {pending,missing,review:unchecked,ack:awaiting,notify}=recordFlags(r,user);
       const checks=[];
       const details=el('details',{class:'item','data-record':r.id,open:S.openRecords.has(r.id)},el('summary',{},
         r.start.replace('T',' ')+' ～ '+r.end.replace('T',' ')+'　'+r.name+
-        (r.kind?' · '+r.kind:'')+(r.daily?' · 擬採日薪':'')+'　'+
+        (r.kind?' · '+r.kind:'')+(r.daily?' · 擬採日薪':special.mode==='plan'?' · 計畫支應':'')+'　'+
         (r.stage==='draft'?'草稿・未送出':pending?'待安排 '+pending+' 筆':missing?'已送出・待補明細 '+missing+' 筆':unchecked?'待檢核 '+unchecked+' 筆':awaiting?'待交接 '+awaiting+' 筆':notify?'待教務通知':r.readiness?.readyToLeave?'交接完成':'安排已檢核')));
       if(r.readiness)details.append(el('p',{class:'handoff '+(r.readiness.readyToLeave?'regular':'cover')},r.readiness.readyToLeave?'✓ 所有課務、級務已完成安排、接手及檢核。':'尚待：安排 '+(r.readiness.arrangement??r.readiness.pending)+'、補課務明細 '+(r.readiness.details||0)+'、教務檢核 '+r.readiness.review+'、接手確認 '+r.readiness.ack+'。'));
       if(r.notification?.by)details.append(el('p',{class:'handoff '+(r.notification.done?'regular':'cover')},r.notification.by==='self'?'通知責任：請假教師已通知相關老師。':r.notification.done?'通知責任：教務組已完成通知。':'通知責任：委由教務組通知（待處理）。'));
       else if((user.review||r.teacher===user.id)&&r.items.some(i=>i.action==='assign'))details.append(el('p',{class:'muted'},'通知責任：尚未指定（舊紀錄）。'));
       if(r.source)details.append(el('p',{class:'muted'},'差勤單號 '+r.source));
+      if(owner){
+        const unresolved=r.items.filter(i=>i.fundingPending).length;
+        const label=special.mode==='daily'?'本次為日薪代課':special.mode==='plan'?'本次代課鐘點費由計畫支應：'+special.name+(unresolved?'（'+unresolved+' 節待教務對應）':special.plan?'':'（原手動登錄）'):'本次為一般鐘點費代調課';
+        details.append(el('p',{class:unresolved?'warning':'muted'},'特殊註記：'+label));
+        if(user.review&&special.mode==='plan'&&r.items.some(i=>i.slot.kind==='LESSON'&&i.action!=='move')){
+          details.append(btn('整單確認經費計畫',()=>{
+            const plans=S.data.plans.filter(p=>p.code!=='DEFAULT');
+            const plan=pick(plans.map(p=>[p.code,p.label]),special.plan||'','選擇已建置的補助計畫');
+            modal('整單確認經費計畫',el('p',{class:'muted'},'原註記：'+special.name+'。只套用本單的代課鐘點費，不更改原始課表、級務或調課。請先於分計畫課務設定建置計畫與有效鐘點費率。'),field('正式經費計畫',plan),btn('確認整單計畫',()=>work(async()=>{if(!plan.value)throw Error('請先選擇已建置的計畫。');await call('setLeavePlan',{id:r.id,version:r.version,all:true,plan:plan.value});$('dialog').close();await render();msg('已確認整單經費計畫。');}),true));
+          }));
+        }
+      }
       for(const i of r.items){
         const checked=i.checked?'已檢核':'待檢核';
         const description=i.action==='move'?'調課至 '+i.targetDate+' '+i.targetStart+(i.targetSlot?' '+i.targetSlot:'')+(i.swap?'；與 '+i.swap.title+'（'+i.agent+'）對調，該課改至原節次':''):
           i.action==='assign'?(i.slot.kind==='DUTY'?'級務代理':'代課')+' '+(i.agent||'待指定')+(isManual(i)&&i.externalName?'（手動登錄）':''):'待安排';
         const controls=[];
         if(user.review&&i.action==='assign'&&i.slot.kind==='LESSON'){
-          const planLabel=S.data.plans.find(p=>p.code===(i.slot.plan||'DEFAULT'))?.label||i.slot.plan||'預設經費';
+          const planLabel=i.fundingPending?'其他：'+i.fundingPending+'（待確認）':S.data.plans.find(p=>p.code===(i.slot.plan||'DEFAULT'))?.label||i.slot.plan||'預設經費';
           controls.push(el('span',{class:'pill'},'經費：'+planLabel),btn('更改經費計畫',()=>{
-            const plan=pick(S.data.plans.map(p=>[p.code,p.label]),i.slot.plan||'DEFAULT');
-            modal('調整代課經費計畫',el('p',{class:'muted'},'只更改該未鎖定節次的核銷計畫，不改變授課交接；日薪不按鐘點計畫核算。'),field('經費計畫',plan),btn('儲存計畫',()=>work(async()=>{await call('setLeavePlan',{id:r.id,version:r.version,key:i.key,plan:plan.value});$('dialog').close();S.pay=null;await render();msg('已調整該代課節次經費計畫。');}),true));
+            const plan=pick(S.data.plans.map(p=>[p.code,p.label]),i.fundingPending?'':i.slot.plan||'DEFAULT','請選擇計畫');
+            modal('調整代課經費計畫',el('p',{class:'muted'},'只更改該未鎖定節次的核銷計畫，不改變授課交接；日薪不按鐘點計畫核算。'),field('經費計畫',plan),btn('儲存計畫',()=>work(async()=>{if(!plan.value)throw Error('請選擇經費計畫。');await call('setLeavePlan',{id:r.id,version:r.version,key:i.key,plan:plan.value});$('dialog').close();S.pay=null;await render();msg('已調整該代課節次經費計畫。');}),true));
           }));
         }
         if(user.review&&r.stage!=='draft'&&i.action!=='pending'&&!i.checked){
@@ -978,19 +992,28 @@
       kind.required=true;
       const notification=pick([['self','我已自行通知代課／調課／級務相關老師'],['office','委由教務組通知相關老師']],edit?.notification?.by||'','請選擇通知方式');
       const out=el('div',{class:'stack'});
-      const panel=box(el('h2',{},edit?'編修課務與級務交接':'新增差勤與課務調整'),el('p',{class:'panel-note'},'依序完成差勤、課務、級務、日薪及通知設定。課務明細可事後補填；未補齊保留虛線，不能列入正式核銷。'));
+      const panel=box(el('h2',{},edit?'編修課務與級務交接':'新增差勤與課務調整'),el('p',{class:'panel-note'},'依序完成差勤、課務、級務、特殊註記及通知設定。課務明細可事後補填；未補齊保留虛線，不能列入正式核銷。'));
       const fill=(data)=>{
         const people=S.data.teachers.filter(x=>x.active&&x.id!==data.teacher).map(x=>[x.id,x.name]);
         const fields=[];
-        const [confirm,confirmLabel]=check('我已核對差勤日期、受影響課務與級務、接手／對調人員、日薪及通知方式，確認送出');
+        const [confirm,confirmLabel]=check('我已核對差勤日期、受影響課務與級務、接手／對調人員、特殊註記及通知方式，確認送出');
         const resetCheck=()=>{confirm.checked=false;};
-        const daily=pick([['no','否，依鐘點／自理規則處理'],['yes','是，擬採日薪代課']],edit?.daily?'yes':'','請選擇是否日薪代課');
-        if(!data.eligible.length){daily.value='no';daily.disabled=true;}
+        const oldSpecial=edit?.special||{mode:edit?.daily?'daily':'hour'};
+        const mode=pick([['hour','本次為一般鐘點費代調課'],['plan','本次代課鐘點費由計畫支應'],['daily','本次為日薪代課']],oldSpecial.mode,'請選擇特殊註記');
+        mode.querySelector('option[value="plan"]').disabled=data.pay!=='PUBLIC_HOUR';
+        mode.querySelector('option[value="daily"]').disabled=!data.eligible.length;
+        if(mode.selectedOptions[0]?.disabled)mode.value='';
+        const plan=pick([...S.data.plans.filter(p=>p.code!=='DEFAULT').map(p=>[p.code,p.label]),['__other__','其他（手動填寫）']],oldSpecial.mode==='plan'?(oldSpecial.plan||'__other__'):'','選擇支應計畫');
+        const otherPlan=input('text',oldSpecial.mode==='plan'&&!oldSpecial.plan?oldSpecial.name||'':'',{maxLength:120,placeholder:'如：500169-數位學習'});
+        const otherField=el('div',{hidden:plan.value!=='__other__'},field('其他計畫名稱',otherPlan),el('p',{class:'muted'},'可先送出課務；教務確認正式計畫及費率後才能核銷。'));
+        const planFields=el('div',{class:'stack',hidden:mode.value!=='plan'},field('支應計畫',plan),otherField,el('p',{class:'muted'},'只套用本次代課授課節次；不影響調課、級務及原始課表。'));
         const dailyAgents=data.eligible.filter(x=>x.empty).map(x=>({key:x.key,date:x.date,
           select:pick(people,edit?.dailyAgents.find(i=>i.key===x.key)?.teacher||'','選擇代理人員')}));
-        const dailyFields=el('div',{class:'fields sep',hidden:daily.value!=='yes'},
-          dailyAgents.map(x=>field(x.date+' 無節次日薪代理',x.select)));
-        daily.onchange=()=>{dailyFields.hidden=daily.value!=='yes';resetCheck();};
+        const dailyFields=el('div',{class:'stack',hidden:mode.value!=='daily'},
+          el('p',{class:'muted'},'符合 '+data.eligible.length+' 日的時數條件；歸屬日期 '+data.eligible.map(x=>x.date).join('、')+'。日薪涵蓋節次須一致安排名冊代理人，不可同時調課。'),
+          el('div',{class:'fields sep'},dailyAgents.map(x=>field(x.date+' 無節次日薪代理',x.select))));
+        mode.onchange=()=>{planFields.hidden=mode.value!=='plan';dailyFields.hidden=mode.value!=='daily';resetCheck();};
+        plan.onchange=()=>{otherField.hidden=plan.value!=='__other__';resetCheck();};
         const shared=area('',{placeholder:'填寫後可套用到已選擇代課或級務代理的項目',maxLength:6000});
         const attach=el('div',{class:'item'},field('共用代課事項（選填）',shared),btn('套用至已安排代課',()=>{resetCheck();fields.forEach(f=>{
           if(f.action.value==='assign')f.content.value=shared.value;
@@ -1054,8 +1077,9 @@
         const save=(intent)=>work(async()=>{
           if(data.start!==start.value||data.end!==end.value||data.kind!==kind.value||
             (user.review&&data.teacher!==teacher.value))throw new Error('差假時間、假別或教師已變更，請重新查找受影響課表。');
+          if(!mode.value)throw Error('請選擇特殊註記。');
+          if(mode.value==='plan'&&(!plan.value||(plan.value==='__other__'&&!otherPlan.value.trim())))throw Error('請選擇支應計畫或填寫其他計畫名稱。');
           if(intent==='submit'){
-            if(!daily.value)throw Error('請選擇是否為日薪代課。');
             if(!notification.value)throw Error('請選擇通知方式。');
             if(fields.some(f=>f.action.value==='pending'))throw Error('請逐節選擇代課、調課或級務代理方式。');
             if(fields.some(f=>f.action.value==='assign'&&f.agent.value==='__other__'&&!f.externalName.value.trim()))throw Error('請輸入其他代理人姓名。');
@@ -1064,7 +1088,7 @@
             if(!confirm.checked)throw Error('請勾選送出前檢核。');
           }
           const result=await call('save',{intent,workflow:'guided',confirmed:confirm.checked,id:edit?.id||'',version:edit?.version||0,teacher:data.teacher,kind:data.kind,
-            start:data.start,end:data.end,daily:data.eligible.length>0&&daily.value==='yes',source:source.value,notification:notification.value,
+            start:data.start,end:data.end,daily:mode.value==='daily',special:{mode:mode.value,...(mode.value==='plan'?{plan:plan.value==='__other__'?'':plan.value,name:plan.value==='__other__'?otherPlan.value.trim():''}:{})},source:source.value,notification:notification.value,
             dailyAgents:dailyAgents.map(x=>({key:x.key,teacher:x.select.value})),
             items:fields.map(selection)});
           S.edit=null;S.prepared=null;S.tab='leaves';S.filter='all';await render();msg(intent==='draft'?'已暫存，尚未正式送出。待完整安排 '+result.readiness.pending+' 筆。':result.readiness.details?'已送出，'+result.readiness.details+' 筆課務明細待補（虛線）。':'已送出，請確認接手人員及教務檢核狀態。');
@@ -1073,7 +1097,7 @@
         const step=(n,title,...content)=>el('section',{class:'stack sep'},el('h3',{},n+'. '+title),...content);
         out.replaceChildren(step(2,'逐節課務安排',lessonItems.length?el('p',{class:'muted'},'共 '+lessonItems.length+' 節受影響課務，請逐節選擇代課或調課。'):empty('這段差勤沒有受影響的授課節次。'),lessonItems.length?attach:null,...lessonItems),
           step(3,'級務處理方式',dutyItems.length?dutyItems:empty('這段差勤沒有受影響的級務。')),
-          step(4,'是否為日薪代課',field('日薪代課',daily),data.eligible.length?el('p',{class:'muted'},'符合 '+data.eligible.length+' 日的時數條件；歸屬日期 '+data.eligible.map(x=>x.date).join('、')+'。日薪涵蓋節次須一致安排名冊代理人，不可同時調課。'):el('p',{class:'muted'},'此假別或差勤時數不符合日薪條件。'),dailyFields),
+          step(4,'特殊註記',field('特殊註記',mode),data.pay!=='PUBLIC_HOUR'?el('p',{class:'muted'},'此假別依自理規則處理，不納入公費鐘點或日薪。'):!data.eligible.length?el('p',{class:'muted'},'此差勤時數不符合日薪條件，可選一般鐘點或計畫支應。'):null,planFields,dailyFields),
           step(5,'通知方式',field('通知責任',notification)),step(6,'送出前檢核',confirmLabel,saveActions));
         out.oninput=e=>{if(e.target!==confirm)resetCheck();};
         out.onchange=e=>{if(e.target!==confirm)resetCheck();};
@@ -1159,6 +1183,7 @@
         });
         replace(results,
           p.options.length?el('section',{},el('h3',{},'依結束日選取日薪紀錄'),checks):el('p',{class:'muted'},'此區間沒有待選取的日薪紀錄。'),
+          p.pendingPlans?.length?el('section',{class:'stack'},el('h3',{},'待確認的其他計畫（不列入金額）'),el('p',{class:'warning'},'請先建置經費計畫與適用費率，再確認異動單；未確認的節次不會計入任何計畫。'),table(['日期','原教師','節次','填寫計畫','操作'],p.pendingPlans.map(x=>[x.date,x.origin,x.slot,x.name,user.review?btn('確認計畫',()=>work(async()=>{S.openRecords.add(x.id);S.filter='all';S.tab='leaves';await render();document.querySelector('details[data-record="'+x.id+'"]')?.scrollIntoView({block:'start'});})):null]))):null,
           p.issues.length?el('div',{class:'warning'},p.issues.map(x=>el('p',{},x))):null,
           lines.some(x=>x.manual)?el('p',{class:'warning'},'手動代課人員依異動單分開核算，不以相同姓名跨單合併。請核對實際身分；匯出 MANUAL- 參照碼僅供本機人工對應。'):null,
           grouped,bar(summary,field('明細排序',sort)),tableHost,
@@ -1166,7 +1191,7 @@
             btn('建立正式憑證',()=>{$('dialog').close();save('final');},true)),true)):null);
       }
       if(!historyOnly){main.append(box(el('h2',{},'分計畫核銷'),el('p',{class:'muted'},user.review?
-        '可選定單一經費計畫獨立核算、暫存或鎖定；日薪依代理結束日歸屬，與鐘點費分開。亦可選全部計畫。':'可依計畫預覽核算與下載既有憑證。'),el('form',{class:'fields sep',onsubmit:e=>{
+        '可選定單一經費計畫獨立核算、暫存或鎖定；差勤特殊註記所指定的計畫優先於原課表經費。其他計畫須先確認。日薪依代理結束日歸屬，與鐘點費分開。':'可依計畫預覽核算與下載既有憑證。'),el('form',{class:'fields sep',onsubmit:e=>{
           e.preventDefault();work(()=>preview(start.value!==S.payStart||end.value!==S.payEnd||scope.value!==S.payScope));
         }},field('核銷範圍',scope),field('開始日',start),field('結束日',end),el('button',{type:'submit',class:'primary'},'預覽核算')),results));
       show();}
