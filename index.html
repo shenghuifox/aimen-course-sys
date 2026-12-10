@@ -96,13 +96,13 @@
   </div></header>
   <div id="status" role="status"></div>
   <main id="main" class="shell"></main>
-  <footer class="shell">aimen-course-sys 2.9.0 · 隘門國小課務管理系統</footer>
+  <footer class="shell">aimen-course-sys 2.9.1 · 隘門國小課務管理系統</footer>
   <dialog id="dialog"></dialog><div id="print"></div>
   <script type="module">
     import {courseCall,isDemo,hasPasswordSetup,invalidPasswordCallback} from "./client.mjs?v=2.7.0";
     import {readWorkbookRows,schoolTimetableRows,parseTimetableRows} from './tabular.mjs?v=2.2.0';
     // Receipt templates are large and are not needed for everyday teacher work.
-    const voucherModule=()=>import('./voucher.mjs?v=2.9.0');
+    const voucherModule=()=>import('./voucher.mjs?v=2.9.1');
     const $ = id => document.getElementById(id);
     const requestedView=new URLSearchParams(location.search).get('view');
     const view=['class','teacher'].includes(requestedView)?requestedView:'app';
@@ -1235,7 +1235,7 @@
       const [result,{courseForms,openFormPreview,formWorkbook,downloadBlob}]=await Promise.all([call('receipt',{id}),voucherModule()]);
       const forms=courseForms(result,{demo:isDemo,term:S.term}),title='課務核銷-'+result.record.start+'-'+id.slice(0,8);
       modal('核銷憑證與課務明細',el('p',{},forms.length+' 頁・A4 直式　'+forms.map(x=>x.title).join('、')),
-        el('p',{class:'muted'},'依鎖定資料產生。身分證字號、出生年月日、地址與代扣項目保留空白，請由授權承辦人於本機填寫。'),
+        el('p',{class:'muted'},'依鎖定資料產生。身分證字號、地址、勞退及勞健保金額保留空白；日薪憑證可在預覽填入確認金額或下載 Excel 於本機編修，實領為應領薪資減個人代扣額。'),
         result.record.lines.some(x=>x.manual)?el('p',{class:'warning'},'MANUAL- 開頭為手動代課參照碼，不是校內識別碼。請在本機核對當事人資料。'):null,
         bar(btn('預覽憑證／PDF',()=>{try{openFormPreview(forms,title);}catch(e){msg(e.message,true);}},true),btn('下載可編輯憑證 Excel',()=>{try{downloadBlob(formWorkbook(forms),title+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');}catch(e){msg(e.message,true);}}),btn('下載核算明細 Excel',()=>work(async()=>{
           const x=await call('xlsx',{id});
@@ -1520,3 +1520,4 @@
   </script>
 </body>
 </html>
+
