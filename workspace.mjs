@@ -482,7 +482,9 @@ async function call(action,data={}){
   if(payChanges.has(action)){S.pay=null;S.draft='';S.picked=[];}
   return result;
 }
+let calendarLayout;
 function resetSessionUI(){
+  calendarLayout?.abort();
   S.term='';S.tab=view==='teacher'?'teacher':'class';S.edit=null;S.prepared=null;S.pay=null;S.data=null;
   S.draft='';S.picked=[];S.payStart='';S.payEnd='';S.payScope='all';S.target={};S.filter='all';S.recordId='';S.recordReturn='leaves';S.query++;
   $('dialog').close();$('dialog').replaceChildren();$('print').replaceChildren();
@@ -538,7 +540,7 @@ function loginForm(){
       try{await init();}catch(error){await call('logout');try{await returnToEntry();}catch{}throw error;}
     },submit);
   }},field('校內帳號／行政 Email',email),field('密碼',password),submit,
-  el('p',{class:'muted'},'一般教師由學校建置帳號，不需 Email 驗證；首次登入請更改初始密碼。忘記密碼請洽教導處。'),
+  el('p',{class:'muted'},'教師請使用校內帳號，首次登入須更改密碼。忘記密碼請洽教導處。'),
   el('div',{class:'login-links'},btn('行政 Email 忘記密碼',()=>work(async()=>{if(!email.reportValidity())return;msg(await call('recover',{email:email.value}));})),
   btn('行政 Email 首次啟用',()=>work(async()=>{if(!email.reportValidity())return;msg(await call('invite',{email:email.value}));})),
   hasPasswordSetup?btn('繼續設定密碼',showPasswordSetup):null));
@@ -574,6 +576,7 @@ function account(){
         // Keep the current term and editor intact until the server accepts the switch.
         const next=await call('init',{term:code});
         if(next.term!==code)throw Error('學期無法切換，請重新整理後再試。');
+        $('dialog').close();$('dialog').replaceChildren();$('print').replaceChildren();
         S.query++;S.target={};S.filter='all';S.date='';
         S.edit=null;S.prepared=null;S.recordId='';S.recordReturn='leaves';
         if(S.tab==='record')S.tab='leaves';
@@ -583,7 +586,7 @@ function account(){
     };
     account.append(field('學期',select));
   }
-  account.append(el('span',{},user.name+' · '+user.roleName));
+  account.append(el('span',{},user.name+' · '+user.roleName+(user.team?'':' · '+S.term)));
   if(app&&!user.initial)account.append(btn('變更密碼',()=>modal('帳號設定',passwordForm(false))));
   account.append(btn('登出',()=>work(async()=>{
     try {await call('logout');}finally{
@@ -592,6 +595,7 @@ function account(){
   })));
 }
 async function render(){
+  calendarLayout?.abort();
   const user=S.data.user, tab=$('tabs'), main=$('main');
   document.body.classList.toggle('signed-in',!!user&&app);document.body.classList.toggle('office',!!user?.team&&app);document.body.classList.remove('nav-open');$('nav-toggle').setAttribute('aria-expanded','false');
   account();tab.replaceChildren();main.replaceChildren();
@@ -690,7 +694,10 @@ async function dashboard(main){
   todo.sort((a,b)=>Number(a.done)-Number(b.done)||b.record.start.localeCompare(a.record.start));
   const goto=(id,filter)=>work(async()=>{
     S.tab=id;
-    if(id==='teacher')S.target.teacher=user.id;
+    if(id==='teacher'){
+      S.target.teacher=user.id;
+      S.date=[term().start,S.data.today,term().end].sort()[1];
+    }
     if(filter)S.filter=filter;
     await render();window.scrollTo(0,0);
   });
@@ -726,6 +733,18 @@ async function calendar(main,mode,ownOnly=false,initial=null){
   const date=input('date',S.date,{min:term().start,max:term().end,required:true});
   const panel=box(el('h2',{},title));
   const grid=el('div',{class:'scroll','aria-live':'polite'});
+  // A tablet can rotate without another request or a second hidden timetable.
+  const compact=matchMedia(ownOnly?'(max-width:1100px)':'(max-width:900px)');
+  calendarLayout=new AbortController();
+  let visibleWeek;
+  function draw(){
+    if(!visibleWeek||!grid.isConnected)return;
+    const changes=visibleWeek.adjustments||[];
+    replace(grid,changes.length?el('div',{class:'calendar-notice'},changes.map(x=>
+      el('span',{class:'pill'},x.date.slice(5)+' '+dayModeLabel(x.mode)+(x.label?'｜'+x.label:'')))):null,
+      compact.matches?agenda(visibleWeek.items):drawWeek(visibleWeek,date.value));
+  }
+  compact.addEventListener('change',draw,{signal:calendarLayout.signal});
   const filter=bar(ownOnly?null:field(mode==='class'?'班級':'教師',select),field('查詢日期',date),
     el('div',{class:'week-nav'},btn('上一週',()=>navigate(-7)),btn('本週',()=>navigate(0)),btn('下一週',()=>navigate(7))));
   panel.append(el('div',{class:'filters'},filter),
@@ -734,6 +753,7 @@ async function calendar(main,mode,ownOnly=false,initial=null){
   main.append(panel);
   async function load(){
     const serial=++S.query;
+    visibleWeek=null;
     grid.removeAttribute('aria-busy');
     if(!select.value){grid.replaceChildren(empty('本學期尚無課表資料。'));return;}
     if(!date.value||!date.checkValidity()){grid.replaceChildren(empty('請選擇所選學期內的日期。'));return;}
@@ -745,7 +765,8 @@ async function calendar(main,mode,ownOnly=false,initial=null){
     catch(error){if(serial===S.query&&grid.isConnected){grid.removeAttribute('aria-busy');grid.replaceChildren(empty('課表載入失敗，請重新選擇班級或日期。'));await handleFailure(error);}return;}
     if(serial!==S.query||!grid.isConnected)return;
     grid.removeAttribute('aria-busy');
-    replace(grid,result.adjustments?.length?el('div',{class:'calendar-notice'},result.adjustments.map(x=>el('span',{class:'pill'},x.date.slice(5)+' '+dayModeLabel(x.mode)+(x.label?'｜'+x.label:'')))):null,el('div',{class:'desktop-calendar'},drawWeek(result,date.value)),el('div',{class:'phone-calendar'},agenda(result.items)));
+    visibleWeek=result;
+    draw();
   }
   function navigate(n){
     const next=n?dateShift(date.value||S.date,n):S.data.today;
