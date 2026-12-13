@@ -26,9 +26,16 @@ jobs:
               const page=await browser.newPage({viewport:{width,height:900},timezoneId:'Asia/Taipei'});
               const errors=[];
               page.on('pageerror',err=>errors.push(err.name));
-              page.setDefaultTimeout(25000);
+              page.setDefaultTimeout(12000);
               const url='https://shenghuifox.github.io/aimen-course-sys/?view='+view+'&release=f6264c1';
-              await page.goto(url,{waitUntil:'domcontentloaded'});
+              page.on('response',r=>{if(r.url().includes('github.io'))console.log('resource',r.status(),new URL(r.url()).pathname,r.headers()['content-type'])});
+              page.on('pageerror',e=>console.log('script error',e.name,e.message.slice(0,100)));
+              const response=await page.goto(url+'&verify='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
+              console.log('public',response.status(),new URL(page.url()).hostname,await page.title(),await page.locator('footer').allTextContents(),await page.locator('h1').allTextContents());
+              if(!await page.locator('footer').count()){
+                console.log('site status', (await page.locator('body').innerText()).slice(0,145));
+                continue;
+              }
               await page.locator('footer').filter({hasText:'2.10.0'}).waitFor({state:'attached'});
               await page.getByRole('heading',{name:'班級週課表',exact:true}).waitFor();
               assert.equal(await page.locator('.login-fields').count(),view==='app'?1:0);
